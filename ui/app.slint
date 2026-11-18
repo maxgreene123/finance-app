@@ -105,6 +105,8 @@ export component AppWindow inherits Window {
     callback save-settings();
     callback export-csv();
     callback open-data-folder();
+    in-out property <bool> confirm-reset;
+    callback reset-app();
     callback connect-simplefin();
     callback disconnect-simplefin();
     callback open-bridge();
@@ -267,6 +269,9 @@ export component AppWindow inherits Window {
                         save => { root.save-settings(); }
                         export-csv => { root.export-csv(); }
                         open-data-folder => { root.open-data-folder(); }
+                        confirm-reset: root.confirm-reset;
+                        reset-app => { root.reset-app(); }
+                        cancel-reset => { root.confirm-reset = false; }
                         connect => { root.connect-simplefin(); }
                         disconnect => { root.disconnect-simplefin(); }
                         open-bridge => { root.open-bridge(); }

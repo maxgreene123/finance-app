@@ -77,7 +77,7 @@ Other targets:
 - **Arch:** `cd packaging/arch && makepkg -si`. It installs the binary, the desktop entry, and the icon.
 - **Windows:** `cargo packager --release --formats nsis`. The icon is embedded in `finance.exe`.
 
-The macOS build is ad-hoc signed, not notarized. The first time you open it, right-click `Finance.app` → **Open**.
+The macOS build is not code signed. The first time you open it, right-click `Finance.app` → **Open**. Because the signature changes with every build, macOS asks again for Keychain access after you install a new build. Click **Always Allow**.
 
 ## Icon
 

@@ -1138,6 +1138,53 @@ fn run_gui(conn: Connection, db_path: PathBuf, data_dir: PathBuf) -> Result<()> 
         });
     }
     {
+        let (st, weak, busy, path) = (st.clone(), ui.as_weak(), busy.clone(), db_path.clone());
+        ui.on_reset_app(move || {
+            let ui = weak.unwrap();
+            if !ui.get_confirm_reset() {
+                ui.set_confirm_reset(true);
+                show_info(&ui, "This deletes all data on this computer. Click [YES, DELETE ALL DATA] to continue.");
+                return;
+            }
+            ui.set_confirm_reset(false);
+            if busy.load(Ordering::SeqCst) {
+                show_error(&ui, &anyhow::anyhow!("Wait for the sync to finish, then try again."));
+                return;
+            }
+            let mut st = st.borrow_mut();
+            let result = (|| -> Result<()> {
+                // Close the database before deleting it.
+                st.conn = db::open_in_memory()?;
+                db::wipe_files(&st.data_dir, true)?;
+                secrets::delete(secrets::SIMPLEFIN_ACCESS_URL)?;
+                st.conn = db::open(&path)?;
+                Ok(())
+            })();
+            let today = first_of_month(Local::now().date_naive());
+            st.month = today;
+            st.txn_month = today;
+            st.learn = None;
+            st.pending_import = None;
+            ui.set_sfin_connected(false);
+            ui.set_setup_token(s(""));
+            ui.set_backup_passphrase(s(""));
+            ui.set_import_pending(s(""));
+            ui.set_search(s(""));
+            ui.set_account_filter(0);
+            ui.set_category_filter(0);
+            ui.set_learn_visible(false);
+            ui.set_interval_index(2);
+            refresh_all(&mut st, &ui);
+            match result {
+                Ok(()) => {
+                    ui.set_panel(s("welcome"));
+                    show_info(&ui, "All data was deleted. Finance is back to its first-run state.");
+                }
+                Err(e) => show_error(&ui, &e),
+            }
+        });
+    }
+    {
         let (st, weak) = (st.clone(), ui.as_weak());
         ui.on_open_data_folder(move || {
             let ui = weak.unwrap();

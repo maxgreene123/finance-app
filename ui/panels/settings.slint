@@ -21,6 +21,9 @@ export component SettingsPanel {
     callback save();
     callback export-csv();
     callback open-data-folder();
+    in property <bool> confirm-reset;
+    callback reset-app();
+    callback cancel-reset();
     callback export-backup();
     callback import-backup();
     callback confirm-import();
@@ -160,6 +163,27 @@ export component SettingsPanel {
                 clicked => { root.import-backup(); }
             }
         }
+        SectionHeader { text: "RESET APP"; }
+        Label {
+            text: "Deletes all accounts, transactions, categories, rules, settings, and import backups on this computer, and removes the SimpleFIN connection. Finance then starts over at the welcome screen. Your banks and SimpleFIN Bridge account are not affected.";
+            color: Theme.muted;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            spacing: 4px;
+            FlatButton {
+                text: root.confirm-reset ? "[YES, DELETE ALL DATA]" : "[RESET APP]";
+                color: root.confirm-reset ? Theme.error : Theme.text;
+                enabled: !root.busy;
+                clicked => { root.reset-app(); }
+            }
+            if root.confirm-reset: FlatButton {
+                text: "[CANCEL]";
+                clicked => { root.cancel-reset(); }
+            }
+            Rectangle { horizontal-stretch: 1; }
+        }
+
         if root.import-pending != "": VerticalLayout {
             spacing: 4px;
             Label {

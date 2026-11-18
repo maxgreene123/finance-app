@@ -115,6 +115,42 @@ fn configure(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
+/// Deletes everything Finance stored in `dir` (the database and its SQLite
+/// side files, plus import safety copies in `backups/`) and, with
+/// `include_legacy`, the database left at the pre-0.1 location. Other files in
+/// those folders are left alone.
+/// Close every connection to the database first. Returns what was removed.
+pub fn wipe_files(dir: &Path, include_legacy: bool) -> Result<Vec<PathBuf>> {
+    let mut dirs = vec![dir.to_path_buf()];
+    if include_legacy
+        && std::env::var_os("FINANCE_DATA_DIR").is_none()
+        && let Some(old) = legacy_data_dir().filter(|d| d != dir)
+    {
+        dirs.push(old);
+    }
+    let mut removed = Vec::new();
+    for d in &dirs {
+        for name in ["finance.db", "finance.db-wal", "finance.db-shm"] {
+            let p = d.join(name);
+            if p.exists() {
+                std::fs::remove_file(&p).with_context(|| format!("deleting {}", p.display()))?;
+                removed.push(p);
+            }
+        }
+        let backups = d.join("backups");
+        if backups.is_dir() {
+            std::fs::remove_dir_all(&backups)
+                .with_context(|| format!("deleting {}", backups.display()))?;
+            removed.push(backups);
+        }
+    }
+    // Drop the old folder entirely once nothing else is in it.
+    if let Some(old) = dirs.get(1) {
+        let _ = std::fs::remove_dir(old);
+    }
+    Ok(removed)
+}
+
 #[cfg(unix)]
 fn restrict_permissions(path: &Path) {
     use std::os::unix::fs::PermissionsExt;
@@ -681,6 +717,26 @@ mod tests {
             notes: None,
             source: "test".into(),
         }
+    }
+
+    #[test]
+    fn wipe_removes_only_finance_files() {
+        let dir = std::env::temp_dir().join(format!("finance-wipe-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        {
+            let conn = open(&db_path(&dir)).unwrap();
+            upsert_account(&conn, &sample_account("a1", "depository", 1)).unwrap();
+        }
+        std::fs::create_dir_all(dir.join("backups")).unwrap();
+        std::fs::write(dir.join("backups/before-import.db"), b"x").unwrap();
+        std::fs::write(dir.join("notes.txt"), b"keep me").unwrap();
+        let removed = wipe_files(&dir, false).unwrap();
+        assert!(removed.iter().any(|p| p.ends_with("finance.db")));
+        assert!(!db_path(&dir).exists() && !dir.join("backups").exists());
+        assert!(dir.join("notes.txt").exists());
+        let fresh = open(&db_path(&dir)).unwrap();
+        assert!(accounts(&fresh).unwrap().is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

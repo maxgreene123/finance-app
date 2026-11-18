@@ -1,0 +1,105 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+
+// Port of components/FlatCombo.qml. `compact` is the borderless variant
+// used inside table rows.
+export component FlatCombo {
+    in property <[string]> model;
+    in-out property <int> current-index: 0;
+    in property <bool> compact;
+    in property <color> color: Theme.text;
+    callback selected(int);
+
+    property <length> row-height: 38px;
+    min-height: root.compact ? 30px : 38px;
+    max-height: root.compact ? 30px : 38px;
+    preferred-width: 190px;
+
+    Rectangle {
+        background: root.compact ? (touch.has-hover ? Theme.surface : transparent) : Theme.surface;
+        border-width: root.compact ? 0px : 1px;
+        border-color: focus.has-focus ? Theme.muted : Theme.border;
+    }
+
+    Text {
+        x: root.compact ? 4px : 10px;
+        width: parent.width - (root.compact ? 22px : 38px);
+        height: parent.height;
+        text: (root.current-index >= 0 && root.current-index < root.model.length) ? root.model[root.current-index] : "";
+        color: root.color;
+        font-family: Theme.family;
+        font-size: Theme.font-size;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    Text {
+        x: parent.width - (root.compact ? 16px : 22px);
+        height: parent.height;
+        text: "▾";
+        color: Theme.muted;
+        font-family: Theme.family;
+        font-size: Theme.font-size;
+        vertical-alignment: center;
+    }
+
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " " || event.text == Key.DownArrow) {
+                popup.show();
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            popup.show();
+        }
+    }
+
+    popup := PopupWindow {
+        x: 0px;
+        y: root.height;
+        width: max(root.width, 200px);
+        height: min(280px, root.model.length * root.row-height + 2px);
+
+        Rectangle {
+            background: Theme.background;
+            border-width: 1px;
+            border-color: Theme.border;
+        }
+
+        ListView {
+            x: 1px;
+            y: 1px;
+            width: parent.width - 2px;
+            height: parent.height - 2px;
+            for item[i] in root.model: Rectangle {
+                height: root.row-height;
+                background: i == root.current-index ? Theme.selected : row-touch.has-hover ? Theme.surface : transparent;
+                Text {
+                    x: 10px;
+                    width: parent.width - 20px;
+                    height: parent.height;
+                    text: item;
+                    color: Theme.text;
+                    font-family: Theme.family;
+                    font-size: Theme.font-size;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                row-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.current-index = i;
+                        root.selected(i);
+                        popup.close();
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,187 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Label, SectionHeader } from "../components/label.slint";
+import { FlatButton } from "../components/flat-button.slint";
+import { FlatField } from "../components/flat-field.slint";
+import { FlatCombo } from "../components/flat-combo.slint";
+
+export component SettingsPanel {
+    in-out property <string> setup-token;
+    in property <bool> connected;
+    in property <bool> confirm-disconnect;
+    in property <bool> busy;
+    in-out property <int> interval-index: 2;
+    in property <string> data-dir;
+    callback connect();
+    callback disconnect();
+    callback open-bridge();
+    in-out property <string> backup-passphrase;
+    in-out property <bool> include-connection: true;
+    in property <string> import-pending;
+    callback save();
+    callback export-csv();
+    callback open-data-folder();
+    callback export-backup();
+    callback import-backup();
+    callback confirm-import();
+    callback cancel-import();
+
+    ScrollView {
+    VerticalLayout {
+        padding-right: 12px;
+        spacing: 8px;
+        alignment: start;
+        SectionHeader { text: "SIMPLEFIN BRIDGE"; }
+        HorizontalLayout {
+            spacing: 12px;
+            Label {
+                text: "Status";
+                width: 130px;
+                color: Theme.muted;
+            }
+            Label {
+                text: root.connected ? "[CONNECTED]" : "[NOT CONNECTED]";
+                color: root.connected ? Theme.success : Theme.warning;
+            }
+            Rectangle { horizontal-stretch: 1; }
+            FlatButton {
+                text: "[OPEN SIMPLEFIN BRIDGE]";
+                clicked => { root.open-bridge(); }
+            }
+            if root.connected: FlatButton {
+                text: root.confirm-disconnect ? "[CONFIRM DISCONNECT]" : "[DISCONNECT]";
+                color: root.confirm-disconnect ? Theme.error : Theme.text;
+                clicked => { root.disconnect(); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            Label {
+                text: "Setup token";
+                width: 130px;
+                color: Theme.muted;
+            }
+            FlatField {
+                text <=> root.setup-token;
+                input-type: InputType.password;
+                placeholder: root.connected ? "connected · paste a new token only to replace it" : "paste the setup token from bridge.simplefin.org";
+            }
+            FlatButton {
+                text: "[CONNECT]";
+                enabled: !root.busy;
+                clicked => { root.connect(); }
+            }
+        }
+        Label {
+            text: "The token is used once. The access key it returns is stored in the OS keychain. Add or fix banks on the Bridge website; they appear here on the next sync.";
+            color: Theme.muted;
+            wrap: word-wrap;
+        }
+
+        SectionHeader { text: "SYNC"; }
+        HorizontalLayout {
+            spacing: 12px;
+            Label {
+                text: "Auto sync";
+                width: 130px;
+                color: Theme.muted;
+            }
+            FlatCombo {
+                width: 220px;
+                model: ["Off", "Every hour", "Every 6 hours", "Every 12 hours", "Every 24 hours"];
+                current-index <=> root.interval-index;
+            }
+            Rectangle { horizontal-stretch: 1; }
+        }
+        HorizontalLayout {
+            FlatButton {
+                text: "[SAVE SYNC SETTING]";
+                clicked => { root.save(); }
+            }
+            Rectangle { horizontal-stretch: 1; }
+        }
+
+        SectionHeader { text: "DATA"; }
+        Label {
+            text: root.data-dir;
+            color: Theme.muted;
+        }
+        Label {
+            text: "The SimpleFIN access key lives in the OS keychain, not in this folder.";
+            color: Theme.muted;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            FlatButton {
+                text: "[OPEN DATA FOLDER]";
+                clicked => { root.open-data-folder(); }
+            }
+            FlatButton {
+                text: "[EXPORT CSV]";
+                clicked => { root.export-csv(); }
+            }
+            Rectangle { horizontal-stretch: 1; }
+        }
+
+        SectionHeader { text: "MOVE TO ANOTHER COMPUTER"; }
+        Label {
+            text: "Export one encrypted file with everything: accounts, transactions, categories, rules, balance history, and your SimpleFIN connection. On the other computer, open Finance, pick the file with [IMPORT BACKUP], and enter the same passphrase.";
+            color: Theme.muted;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            Label {
+                text: "Passphrase";
+                width: 130px;
+                color: Theme.muted;
+            }
+            FlatField {
+                text <=> root.backup-passphrase;
+                input-type: InputType.password;
+                placeholder: "at least 8 characters; needed again to import";
+            }
+        }
+        HorizontalLayout {
+            spacing: 4px;
+            FlatButton {
+                text: (root.include-connection ? "[x]" : "[ ]") + " Include SimpleFIN connection";
+                text-alignment: left;
+                clicked => { root.include-connection = !root.include-connection; }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            FlatButton {
+                text: "[EXPORT BACKUP]";
+                clicked => { root.export-backup(); }
+            }
+            FlatButton {
+                text: "[IMPORT BACKUP]";
+                enabled: !root.busy;
+                clicked => { root.import-backup(); }
+            }
+        }
+        if root.import-pending != "": VerticalLayout {
+            spacing: 4px;
+            Label {
+                text: "Importing " + root.import-pending + " replaces ALL data on this computer. A copy of the current data is saved first.";
+                color: Theme.warning;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 4px;
+                FlatButton {
+                    text: "[CONFIRM IMPORT]";
+                    color: Theme.warning;
+                    enabled: !root.busy;
+                    clicked => { root.confirm-import(); }
+                }
+                FlatButton {
+                    text: "[CANCEL]";
+                    clicked => { root.cancel-import(); }
+                }
+                Rectangle { horizontal-stretch: 1; }
+            }
+        }
+    }
+    }
+}

@@ -1,0 +1,56 @@
+import { Theme } from "../theme.slint";
+
+// Port of components/FlatField.qml.
+export component FlatField {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <InputType> input-type: InputType.text;
+    callback edited(string);
+    callback accepted(string);
+    forward-focus: input;
+
+    min-height: 40px;
+    max-height: 40px;
+    preferred-width: 220px;
+    horizontal-stretch: 1;
+
+    Rectangle {
+        background: Theme.background;
+        border-width: 1px;
+        border-color: input.has-focus ? Theme.muted : Theme.border;
+    }
+
+    Text {
+        x: 10px;
+        width: parent.width - 20px;
+        height: parent.height;
+        visible: root.text == "";
+        text: root.placeholder;
+        color: Theme.muted;
+        font-family: Theme.family;
+        font-size: Theme.font-size;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    input := TextInput {
+        x: 10px;
+        width: parent.width - 20px;
+        height: parent.height;
+        single-line: true;
+        vertical-alignment: center;
+        text <=> root.text;
+        input-type: root.input-type;
+        color: Theme.text;
+        font-family: Theme.family;
+        font-size: Theme.font-size;
+        selection-background-color: Theme.selected;
+        selection-foreground-color: Theme.text;
+        edited => {
+            root.edited(self.text);
+        }
+        accepted => {
+            root.accepted(self.text);
+        }
+    }
+}

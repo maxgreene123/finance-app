@@ -1,0 +1,37 @@
+import { Theme } from "../theme.slint";
+import { Label } from "label.slint";
+
+// Category spending row. The bar follows FlatSlider.qml: a selected-color
+// track with a muted fill.
+export component SpendBar {
+    in property <string> category;
+    in property <string> amount;
+    in property <float> fraction;
+
+    min-height: 24px;
+    HorizontalLayout {
+        spacing: 10px;
+        Label {
+            text: root.category;
+            width: 150px;
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            track := Rectangle {
+                y: (parent.height - 6px) / 2;
+                height: 6px;
+                background: Theme.selected;
+                Rectangle {
+                    x: 0px;
+                    width: parent.width * clamp(root.fraction, 0, 1);
+                    background: Theme.muted;
+                }
+            }
+        }
+        Label {
+            text: root.amount;
+            width: 100px;
+            horizontal-alignment: right;
+        }
+    }
+}

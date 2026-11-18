@@ -1,0 +1,119 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { RuleRow } from "../types.slint";
+import { Label, SectionHeader } from "../components/label.slint";
+import { FlatButton } from "../components/flat-button.slint";
+import { FlatField } from "../components/flat-field.slint";
+import { FlatCombo } from "../components/flat-combo.slint";
+
+export component RulesPanel {
+    in property <[RuleRow]> rules;
+    in property <[string]> category-names;
+    in-out property <string> pattern;
+    in-out property <int> rule-category: 0;
+    in-out property <string> category-name;
+    in-out property <int> category-pick: 0;
+    in-out property <int> category-kind: 0;
+    callback add-rule();
+    callback delete-rule(int);
+    callback reapply();
+    callback add-category();
+    callback rename-category();
+
+    VerticalLayout {
+        spacing: 8px;
+        SectionHeader { text: "ADD RULE"; }
+        HorizontalLayout {
+            spacing: 8px;
+            FlatField {
+                placeholder: "Description contains… (e.g. TRADER JOES)";
+                text <=> root.pattern;
+                accepted => { root.add-rule(); }
+            }
+            Label {
+                text: "→";
+                color: Theme.muted;
+            }
+            FlatCombo {
+                width: 220px;
+                model: root.category-names;
+                current-index <=> root.rule-category;
+            }
+            FlatButton {
+                text: "[ADD]";
+                clicked => { root.add-rule(); }
+            }
+        }
+
+        HorizontalLayout {
+            padding-top: 8px;
+            SectionHeader {
+                text: "RULES · " + root.rules.length + " · user rules run before built-in merchant rules";
+                horizontal-stretch: 1;
+            }
+            FlatButton {
+                compact: true;
+                text: "[RE-APPLY ALL]";
+                clicked => { root.reapply(); }
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Theme.border;
+        }
+        if root.rules.length == 0: Label {
+            text: "No rules yet. Change a category in [TRANSACTIONS] and choose [ALWAYS] to learn one.";
+            color: Theme.muted;
+            wrap: word-wrap;
+        }
+        ListView {
+            vertical-stretch: 1;
+            for r in root.rules: HorizontalLayout {
+                spacing: 12px;
+                height: 32px;
+                Label {
+                    text: r.description;
+                    horizontal-stretch: 1;
+                }
+                Label {
+                    text: "→ " + r.category;
+                    width: 220px;
+                    color: Theme.muted;
+                }
+                FlatButton {
+                    compact: true;
+                    text: "[×]";
+                    clicked => { root.delete-rule(r.id); }
+                }
+            }
+        }
+
+        SectionHeader { text: "CATEGORIES"; }
+        HorizontalLayout {
+            spacing: 8px;
+            FlatField {
+                placeholder: "Category name";
+                text <=> root.category-name;
+            }
+            FlatCombo {
+                width: 140px;
+                model: ["expense", "income", "transfer"];
+                current-index <=> root.category-kind;
+            }
+            FlatButton {
+                text: "[ADD]";
+                clicked => { root.add-category(); }
+            }
+            Rectangle { width: 16px; }
+            FlatCombo {
+                width: 220px;
+                model: root.category-names;
+                current-index <=> root.category-pick;
+            }
+            FlatButton {
+                text: "[RENAME TO NAME]";
+                clicked => { root.rename-category(); }
+            }
+        }
+    }
+}

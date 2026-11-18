@@ -1,0 +1,24 @@
+# Build from a local checkout: cd packaging/arch && makepkg -si
+pkgname=finance-app
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Balances, spending, and automatic transaction categorization"
+arch=('x86_64')
+license=('unknown')
+depends=('fontconfig' 'libxkbcommon' 'wayland' 'dbus' 'xdg-desktop-portal')
+makedepends=('cargo' 'pkgconf')
+optdepends=('gnome-keyring: Secret Service for Plaid tokens' 'kwallet: Secret Service for Plaid tokens')
+
+build() {
+  cd "$startdir/../.."
+  cargo build --release --locked
+}
+
+package() {
+  cd "$startdir/../.."
+  install -Dm755 target/release/finance "$pkgdir/usr/bin/finance"
+  install -Dm644 assets/icon/icon-512.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/finance.png"
+  install -Dm644 assets/icon/icon-256.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/finance.png"
+  install -Dm644 packaging/finance.desktop "$pkgdir/usr/share/applications/finance.desktop"
+  install -Dm644 assets/fonts/OFL.txt "$pkgdir/usr/share/licenses/$pkgname/JetBrainsMono-OFL.txt"
+}

@@ -1,0 +1,65 @@
+import { Theme } from "theme.slint";
+import { FlatButton } from "components/flat-button.slint";
+
+// Mirrors modules/bar/Bar.qml: compact bracketed buttons on a 25px strip.
+export component TopBar {
+    in property <string> panel;
+    in property <string> net-label;
+    in property <bool> net-negative;
+    in property <string> sync-label;
+    in property <bool> sync-warning;
+    callback navigate(string);
+    callback sync-now();
+
+    height: Theme.bar-height;
+    Rectangle {
+        background: Theme.background;
+    }
+    HorizontalLayout {
+        FlatButton {
+            compact: true;
+            text: "[DASHBOARD]";
+            active: root.panel == "dash";
+            clicked => { root.navigate("dash"); }
+        }
+        FlatButton {
+            compact: true;
+            text: "[ACCOUNTS]";
+            active: root.panel == "accts";
+            clicked => { root.navigate("accts"); }
+        }
+        FlatButton {
+            compact: true;
+            text: "[TRANSACTIONS]";
+            active: root.panel == "txns";
+            clicked => { root.navigate("txns"); }
+        }
+        FlatButton {
+            compact: true;
+            text: "[RULES]";
+            active: root.panel == "rules";
+            clicked => { root.navigate("rules"); }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+        FlatButton {
+            compact: true;
+            text: "[NET WORTH: " + root.net-label + "]";
+            color: root.net-negative ? Theme.error : Theme.text;
+            clicked => { root.navigate("accts"); }
+        }
+        FlatButton {
+            compact: true;
+            text: "[" + root.sync-label + "]";
+            color: root.sync-warning ? Theme.warning : Theme.text;
+            clicked => { root.sync-now(); }
+        }
+        FlatButton {
+            compact: true;
+            text: "[SETTINGS]";
+            active: root.panel == "set";
+            clicked => { root.navigate("set"); }
+        }
+    }
+}

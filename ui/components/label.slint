@@ -1,0 +1,18 @@
+import { Theme } from "../theme.slint";
+
+// Port of components/Label.qml.
+export component Label inherits Text {
+    color: Theme.text;
+    font-family: Theme.family;
+    font-size: Theme.font-size;
+    overflow: elide;
+    vertical-alignment: center;
+}
+
+// Muted uppercase section header ("SPENDING", "ACCOUNTS").
+export component SectionHeader inherits Text {
+    color: Theme.muted;
+    font-family: Theme.family;
+    font-size: Theme.small-size;
+    vertical-alignment: center;
+}

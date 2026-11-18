@@ -1,0 +1,285 @@
+import "../assets/fonts/JetBrainsMonoNerdFont-Regular.ttf";
+import "../assets/fonts/JetBrainsMonoNerdFont-Bold.ttf";
+
+import { Theme } from "theme.slint";
+import { AccountRow, SpendRow, TxnRow, RuleRow } from "types.slint";
+import { Label } from "components/label.slint";
+import { FlatButton } from "components/flat-button.slint";
+import { TopBar } from "bar.slint";
+import { Dashboard } from "panels/dashboard.slint";
+import { AccountsPanel } from "panels/accounts.slint";
+import { TransactionsPanel } from "panels/transactions.slint";
+import { RulesPanel } from "panels/rules.slint";
+import { SettingsPanel } from "panels/settings.slint";
+import { WelcomePanel } from "panels/welcome.slint";
+
+export { AccountRow, SpendRow, TxnRow, RuleRow }
+
+export component AppWindow inherits Window {
+    title: "Finance";
+    icon: @image-url("../assets/icon/icon-256.png");
+    preferred-width: 1180px;
+    preferred-height: 780px;
+    min-width: 820px;
+    min-height: 560px;
+    background: Theme.background;
+    default-font-family: Theme.family;
+    default-font-size: Theme.font-size;
+
+    in-out property <string> panel: "dash";
+    in property <string> message;
+    in property <bool> message-error;
+    in property <bool> busy;
+
+    // Bar
+    in property <string> net-label: "$0";
+    in property <bool> net-negative;
+    in property <string> sync-label: "SYNC";
+    in property <bool> sync-warning;
+
+    // Dashboard
+    in property <string> month-label;
+    in property <[SpendRow]> spending;
+    in property <string> income;
+    in property <string> outflow;
+    in property <string> net;
+    in property <bool> cashflow-negative;
+    in property <[AccountRow]> dash-accounts;
+    in property <string> net-worth;
+    in property <[TxnRow]> recent;
+
+    // Accounts
+    in property <[AccountRow]> account-rows;
+
+    // Transactions
+    in property <[TxnRow]> txns;
+    in property <[string]> account-names;
+    in property <[string]> category-names;
+    in property <[string]> category-filter-names;
+    in-out property <int> account-filter;
+    in-out property <int> category-filter;
+    in-out property <string> search;
+    in property <string> txn-month-label;
+    in property <string> txn-footer;
+    in property <bool> learn-visible;
+    in property <string> learn-text;
+
+    // Rules
+    in property <[RuleRow]> rules;
+    in property <[string]> rule-category-names;
+    in-out property <string> rule-pattern;
+    in-out property <int> rule-category;
+    in-out property <string> category-name;
+    in-out property <int> category-pick;
+    in-out property <int> category-kind;
+
+    // Settings
+    in-out property <string> setup-token;
+    in property <bool> sfin-connected;
+    in-out property <bool> confirm-disconnect;
+    in-out property <string> backup-passphrase;
+    in-out property <bool> include-connection: true;
+    in property <string> import-pending;
+    in-out property <int> interval-index: 2;
+    in property <string> data-dir;
+
+    callback navigated(string);
+    callback sync-now();
+    callback month-prev();
+    callback month-next();
+    callback link-bank();
+    callback relink(string);
+    callback toggle-hidden(string);
+    callback import-file(string);
+    callback txn-filters-changed();
+    callback txn-month-prev();
+    callback txn-month-next();
+    callback set-category(string, int);
+    callback learn-accept();
+    callback learn-dismiss();
+    callback add-rule();
+    callback delete-rule(int);
+    callback reapply-rules();
+    callback add-category();
+    callback rename-category();
+    callback save-settings();
+    callback export-csv();
+    callback open-data-folder();
+    callback connect-simplefin();
+    callback disconnect-simplefin();
+    callback open-bridge();
+    callback export-backup();
+    callback import-backup();
+    callback confirm-import();
+    callback cancel-import();
+
+    function go(p: string) {
+        root.panel = p;
+        root.navigated(p);
+    }
+
+    Rectangle {
+        bar := TopBar {
+            visible: root.panel != "welcome";
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            panel: root.panel;
+            net-label: root.net-label;
+            net-negative: root.net-negative;
+            sync-label: root.sync-label;
+            sync-warning: root.sync-warning;
+            navigate(p) => { root.go(p); }
+            sync-now => { root.sync-now(); }
+        }
+
+        // Bordered panel, like modules/panels/PanelHost.qml.
+        frame := Rectangle {
+            x: 12px;
+            y: Theme.bar-height + 12px;
+            width: parent.width - 24px;
+            height: parent.height - Theme.bar-height - 24px;
+            background: Theme.background;
+            border-width: 1px;
+            border-color: Theme.border;
+
+            VerticalLayout {
+                padding: 16px;
+                spacing: 8px;
+                HorizontalLayout {
+                    Label {
+                        text: "[ " + (root.panel == "welcome" ? "WELCOME TO FINANCE" : root.panel == "dash" ? "DASHBOARD" : root.panel == "accts" ? "ACCOUNTS" : root.panel == "txns" ? "TRANSACTIONS" : root.panel == "rules" ? "RULES" : "SETTINGS") + " ]";
+                        font-weight: 700;
+                        horizontal-stretch: 1;
+                    }
+                    if root.busy: Label {
+                        text: "syncing…";
+                        color: Theme.muted;
+                    }
+                    if root.panel != "dash" && root.panel != "welcome": FlatButton {
+                        compact: true;
+                        text: "[×]";
+                        clicked => { root.go("dash"); }
+                    }
+                }
+                if root.message != "": Label {
+                    text: root.message;
+                    color: root.message-error ? Theme.warning : Theme.muted;
+                    wrap: word-wrap;
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                    Dashboard {
+                        width: parent.width;
+                        height: parent.height;
+                        visible: root.panel == "dash";
+                        month-label: root.month-label;
+                        spending: root.spending;
+                        income: root.income;
+                        outflow: root.outflow;
+                        net: root.net;
+                        net-negative: root.cashflow-negative;
+                        accounts: root.dash-accounts;
+                        net-worth: root.net-worth;
+                        net-worth-negative: root.net-negative;
+                        recent: root.recent;
+                        month-prev => { root.month-prev(); }
+                        month-next => { root.month-next(); }
+                        navigate(p) => { root.go(p); }
+                    }
+                    AccountsPanel {
+                        width: parent.width;
+                        height: parent.height;
+                        visible: root.panel == "accts";
+                        rows: root.account-rows;
+                        busy: root.busy;
+                        link-bank => { root.link-bank(); }
+                        import-file => { root.import-file(""); }
+                        sync-now => { root.sync-now(); }
+                        relink(id) => { root.relink(id); }
+                        toggle-hidden(id) => { root.toggle-hidden(id); }
+                        import-into(id) => { root.import-file(id); }
+                    }
+                    txns-panel := TransactionsPanel {
+                        width: parent.width;
+                        height: parent.height;
+                        visible: root.panel == "txns";
+                        rows: root.txns;
+                        account-names: root.account-names;
+                        category-names: root.category-names;
+                        category-filter-names: root.category-filter-names;
+                        account-filter <=> root.account-filter;
+                        category-filter <=> root.category-filter;
+                        search <=> root.search;
+                        month-label: root.txn-month-label;
+                        footer: root.txn-footer;
+                        learn-visible: root.learn-visible;
+                        learn-text: root.learn-text;
+                        filters-changed => { root.txn-filters-changed(); }
+                        month-prev => { root.txn-month-prev(); }
+                        month-next => { root.txn-month-next(); }
+                        set-category(id, i) => { root.set-category(id, i); }
+                        learn-accept => { root.learn-accept(); }
+                        learn-dismiss => { root.learn-dismiss(); }
+                    }
+                    RulesPanel {
+                        width: parent.width;
+                        height: parent.height;
+                        visible: root.panel == "rules";
+                        rules: root.rules;
+                        category-names: root.rule-category-names;
+                        pattern <=> root.rule-pattern;
+                        rule-category <=> root.rule-category;
+                        category-name <=> root.category-name;
+                        category-pick <=> root.category-pick;
+                        category-kind <=> root.category-kind;
+                        add-rule => { root.add-rule(); }
+                        delete-rule(id) => { root.delete-rule(id); }
+                        reapply => { root.reapply-rules(); }
+                        add-category => { root.add-category(); }
+                        rename-category => { root.rename-category(); }
+                    }
+                    WelcomePanel {
+                        width: parent.width;
+                        height: parent.height;
+                        visible: root.panel == "welcome";
+                        setup-token <=> root.setup-token;
+                        backup-passphrase <=> root.backup-passphrase;
+                        import-pending: root.import-pending;
+                        busy: root.busy;
+                        connect => { root.connect-simplefin(); }
+                        open-bridge => { root.open-bridge(); }
+                        import-backup => { root.import-backup(); }
+                        confirm-import => { root.confirm-import(); }
+                        cancel-import => { root.cancel-import(); }
+                        skip => { root.go("dash"); }
+                    }
+                    SettingsPanel {
+                        width: parent.width;
+                        height: parent.height;
+                        visible: root.panel == "set";
+                        setup-token <=> root.setup-token;
+                        connected: root.sfin-connected;
+                        confirm-disconnect: root.confirm-disconnect;
+                        busy: root.busy;
+                        interval-index <=> root.interval-index;
+                        data-dir: root.data-dir;
+                        save => { root.save-settings(); }
+                        export-csv => { root.export-csv(); }
+                        open-data-folder => { root.open-data-folder(); }
+                        connect => { root.connect-simplefin(); }
+                        disconnect => { root.disconnect-simplefin(); }
+                        open-bridge => { root.open-bridge(); }
+                        backup-passphrase <=> root.backup-passphrase;
+                        include-connection <=> root.include-connection;
+                        import-pending: root.import-pending;
+                        export-backup => { root.export-backup(); }
+                        import-backup => { root.import-backup(); }
+                        confirm-import => { root.confirm-import(); }
+                        cancel-import => { root.cancel-import(); }
+                    }
+                }
+            }
+        }
+    }
+}

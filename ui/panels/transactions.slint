@@ -1,0 +1,170 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { TxnRow } from "../types.slint";
+import { Label, SectionHeader } from "../components/label.slint";
+import { FlatButton } from "../components/flat-button.slint";
+import { FlatField } from "../components/flat-field.slint";
+import { FlatCombo } from "../components/flat-combo.slint";
+
+component TxnLine {
+    in property <TxnRow> line;
+    in property <[string]> category-names;
+    callback set-category(string, int);
+
+    height: 32px;
+    Rectangle {
+        background: touch.has-hover ? Theme.surface : transparent;
+    }
+    touch := TouchArea {}
+    HorizontalLayout {
+        spacing: 12px;
+        Label {
+            text: root.line.date;
+            width: 92px;
+            color: Theme.muted;
+        }
+        Label {
+            text: (root.line.pending ? "· " : "") + root.line.name;
+            horizontal-stretch: 1;
+            color: root.line.pending ? Theme.muted : Theme.text;
+        }
+        Label {
+            text: root.line.account;
+            width: 170px;
+            color: Theme.muted;
+        }
+        FlatCombo {
+            compact: true;
+            width: 190px;
+            model: root.category-names;
+            current-index: root.line.category-index;
+            color: root.line.category-index == 0 ? Theme.warning : Theme.text;
+            selected(i) => { root.set-category(root.line.id, i); }
+        }
+        Label {
+            text: root.line.amount;
+            width: 110px;
+            horizontal-alignment: right;
+            color: root.line.transfer ? Theme.muted : root.line.inflow ? Theme.success : Theme.text;
+        }
+    }
+}
+
+export component TransactionsPanel {
+    in property <[TxnRow]> rows;
+    in property <[string]> account-names;
+    in property <[string]> category-names;
+    in property <[string]> category-filter-names;
+    in-out property <int> account-filter: 0;
+    in-out property <int> category-filter: 0;
+    in-out property <string> search;
+    in property <string> month-label;
+    in property <string> footer;
+    in property <bool> learn-visible;
+    in property <string> learn-text;
+    callback filters-changed();
+    callback month-prev();
+    callback month-next();
+    callback set-category(string, int);
+    callback learn-accept();
+    callback learn-dismiss();
+
+    VerticalLayout {
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 8px;
+            FlatField {
+                placeholder: "Search description, category, notes";
+                text <=> root.search;
+                edited => { root.filters-changed(); }
+            }
+            FlatCombo {
+                width: 170px;
+                model: root.account-names;
+                current-index <=> root.account-filter;
+                selected => { root.filters-changed(); }
+            }
+            FlatCombo {
+                width: 170px;
+                model: root.category-filter-names;
+                current-index <=> root.category-filter;
+                selected => { root.filters-changed(); }
+            }
+            FlatButton {
+                text: "[<]";
+                clicked => { root.month-prev(); }
+            }
+            Label {
+                text: root.month-label;
+                width: 140px;
+                horizontal-alignment: center;
+            }
+            FlatButton {
+                text: "[>]";
+                clicked => { root.month-next(); }
+            }
+        }
+
+        if root.learn-visible: HorizontalLayout {
+            spacing: 4px;
+            FlatButton {
+                text: root.learn-text;
+                color: Theme.success;
+                text-alignment: left;
+                clicked => { root.learn-accept(); }
+            }
+            FlatButton {
+                text: "[JUST THIS ONE]";
+                clicked => { root.learn-dismiss(); }
+            }
+            Rectangle { horizontal-stretch: 1; }
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+            SectionHeader {
+                text: "DATE";
+                width: 92px;
+            }
+            SectionHeader {
+                text: "DESCRIPTION";
+                horizontal-stretch: 1;
+            }
+            SectionHeader {
+                text: "ACCOUNT";
+                width: 170px;
+            }
+            SectionHeader {
+                text: "CATEGORY";
+                width: 190px;
+            }
+            SectionHeader {
+                text: "AMOUNT";
+                width: 110px;
+                horizontal-alignment: right;
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Theme.border;
+        }
+
+        if root.rows.length == 0: Label {
+            text: "No transactions match.";
+            color: Theme.muted;
+        }
+        ListView {
+            vertical-stretch: 1;
+            for row in root.rows: TxnLine {
+                line: row;
+                category-names: root.category-names;
+                set-category(id, i) => { root.set-category(id, i); }
+            }
+        }
+        Label {
+            text: root.footer;
+            color: Theme.muted;
+            font-size: Theme.small-size;
+        }
+    }
+}

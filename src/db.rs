@@ -254,47 +254,33 @@ pub fn upsert_item(
 
 pub fn items(conn: &Connection) -> Result<Vec<Item>> {
     let mut stmt = conn.prepare(
-        "SELECT item_id, institution_name, cursor, last_sync, status, error FROM items ORDER BY institution_name",
+        "SELECT item_id, institution_name, last_sync, status, error FROM items ORDER BY institution_name",
     )?;
     let rows = stmt.query_map([], |r| {
         Ok(Item {
             item_id: r.get(0)?,
             institution_name: r.get(1)?,
-            cursor: r.get(2)?,
-            last_sync: r.get(3)?,
-            status: r.get(4)?,
-            error: r.get(5)?,
+            last_sync: r.get(2)?,
+            status: r.get(3)?,
+            error: r.get(4)?,
         })
     })?;
     Ok(rows.collect::<Result<_, _>>()?)
-}
-
-pub fn set_item_status(
-    conn: &Connection,
-    item_id: &str,
-    status: &str,
-    error: Option<&str>,
-) -> Result<()> {
-    conn.execute(
-        "UPDATE items SET status = ?2, error = ?3 WHERE item_id = ?1",
-        params![item_id, status, error],
-    )?;
-    Ok(())
 }
 
 // ---------- accounts ----------
 
 pub fn upsert_account(conn: &Connection, a: &Account) -> Result<()> {
     conn.execute(
-        "INSERT INTO accounts (id, item_id, institution, name, mask, type, subtype, balance_cents,
+        "INSERT INTO accounts (id, item_id, institution, name, mask, type, balance_cents,
                                available_cents, currency, hidden, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
          ON CONFLICT(id) DO UPDATE SET item_id = excluded.item_id, institution = excluded.institution,
-             name = excluded.name, mask = excluded.mask, type = excluded.type, subtype = excluded.subtype,
+             name = excluded.name, mask = excluded.mask, type = excluded.type,
              balance_cents = excluded.balance_cents, available_cents = excluded.available_cents,
              currency = excluded.currency, updated_at = excluded.updated_at",
         params![
-            a.id, a.item_id, a.institution, a.name, a.mask, a.kind, a.subtype, a.balance_cents,
+            a.id, a.item_id, a.institution, a.name, a.mask, a.kind, a.balance_cents,
             a.available_cents, a.currency, a.hidden, a.updated_at
         ],
     )?;
@@ -309,16 +295,15 @@ fn account_from_row(r: &Row) -> rusqlite::Result<Account> {
         name: r.get(3)?,
         mask: r.get(4)?,
         kind: r.get(5)?,
-        subtype: r.get(6)?,
-        balance_cents: r.get(7)?,
-        available_cents: r.get(8)?,
-        currency: r.get(9)?,
-        hidden: r.get(10)?,
-        updated_at: r.get(11)?,
+        balance_cents: r.get(6)?,
+        available_cents: r.get(7)?,
+        currency: r.get(8)?,
+        hidden: r.get(9)?,
+        updated_at: r.get(10)?,
     })
 }
 
-const ACCOUNT_COLS: &str = "id, item_id, institution, name, mask, type, subtype, balance_cents,
+const ACCOUNT_COLS: &str = "id, item_id, institution, name, mask, type, balance_cents,
                             available_cents, currency, hidden, updated_at";
 
 pub fn accounts(conn: &Connection) -> Result<Vec<Account>> {
@@ -372,9 +357,10 @@ pub fn net_worth(conn: &Connection) -> Result<Cents> {
 
 // ---------- transactions ----------
 
-const TXN_COLS: &str = "t.id, t.account_id, t.date, t.name, t.merchant_name, t.amount_cents, t.pending,
-                        t.pending_txn_id, t.pfc_primary, t.pfc_detailed, t.category_id, t.category_source,
-                        t.is_transfer, t.notes, t.source";
+const TXN_COLS: &str =
+    "t.id, t.account_id, t.date, t.name, t.merchant_name, t.amount_cents, t.pending,
+                        t.category_id, t.category_source, t.is_transfer, t.notes, t.source";
+const TXN_COL_COUNT: usize = 12;
 
 fn txn_from_row(r: &Row) -> rusqlite::Result<Txn> {
     let date: String = r.get(2)?;
@@ -386,14 +372,11 @@ fn txn_from_row(r: &Row) -> rusqlite::Result<Txn> {
         merchant_name: r.get(4)?,
         amount_cents: r.get(5)?,
         pending: r.get(6)?,
-        pending_txn_id: r.get(7)?,
-        pfc_primary: r.get(8)?,
-        pfc_detailed: r.get(9)?,
-        category_id: r.get(10)?,
-        category_source: CategorySource::parse(&r.get::<_, String>(11)?),
-        is_transfer: r.get(12)?,
-        notes: r.get(13)?,
-        source: r.get(14)?,
+        category_id: r.get(7)?,
+        category_source: CategorySource::parse(&r.get::<_, String>(8)?),
+        is_transfer: r.get(9)?,
+        notes: r.get(10)?,
+        source: r.get(11)?,
     })
 }
 
@@ -402,14 +385,11 @@ fn txn_from_row(r: &Row) -> rusqlite::Result<Txn> {
 pub fn upsert_txn(conn: &Connection, t: &Txn) -> Result<()> {
     conn.execute(
         "INSERT INTO transactions (id, account_id, date, name, merchant_name, amount_cents, pending,
-                                   pending_txn_id, pfc_primary, pfc_detailed, category_id, category_source,
-                                   is_transfer, notes, source)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
+                                   category_id, category_source, is_transfer, notes, source)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
          ON CONFLICT(id) DO UPDATE SET account_id = excluded.account_id, date = excluded.date,
              name = excluded.name, merchant_name = excluded.merchant_name,
-             amount_cents = excluded.amount_cents, pending = excluded.pending,
-             pending_txn_id = excluded.pending_txn_id, pfc_primary = excluded.pfc_primary,
-             pfc_detailed = excluded.pfc_detailed",
+             amount_cents = excluded.amount_cents, pending = excluded.pending",
         params![
             t.id,
             t.account_id,
@@ -418,9 +398,6 @@ pub fn upsert_txn(conn: &Connection, t: &Txn) -> Result<()> {
             t.merchant_name,
             t.amount_cents,
             t.pending,
-            t.pending_txn_id,
-            t.pfc_primary,
-            t.pfc_detailed,
             t.category_id,
             t.category_source.as_str(),
             t.is_transfer,
@@ -552,9 +529,9 @@ pub fn list_txns(conn: &Connection, f: &TxnFilter) -> Result<Vec<TxnListRow>> {
     let mut stmt = conn.prepare(&sql)?;
     let rows = stmt.query_map(rusqlite::params_from_iter(args.iter()), |r| {
         let txn = txn_from_row(r)?;
-        let institution: String = r.get(15)?;
-        let name: String = r.get(16)?;
-        let mask: Option<String> = r.get(17)?;
+        let institution: String = r.get(TXN_COL_COUNT)?;
+        let name: String = r.get(TXN_COL_COUNT + 1)?;
+        let mask: Option<String> = r.get(TXN_COL_COUNT + 2)?;
         let account_label = match mask {
             Some(m) if !m.is_empty() => format!("{} •{m}", short_institution(&institution)),
             _ => format!("{} {name}", short_institution(&institution)),
@@ -562,7 +539,7 @@ pub fn list_txns(conn: &Connection, f: &TxnFilter) -> Result<Vec<TxnListRow>> {
         Ok(TxnListRow {
             txn,
             account_label,
-            category_name: r.get(18)?,
+            category_name: r.get(TXN_COL_COUNT + 3)?,
         })
     })?;
     Ok(rows.collect::<Result<_, _>>()?)
@@ -690,7 +667,6 @@ mod tests {
             name: format!("{kind} account"),
             mask: Some("1234".into()),
             kind: kind.into(),
-            subtype: None,
             balance_cents: balance,
             available_cents: None,
             currency: "USD".into(),
@@ -708,9 +684,6 @@ mod tests {
             merchant_name: None,
             amount_cents: amount,
             pending: false,
-            pending_txn_id: None,
-            pfc_primary: None,
-            pfc_detailed: None,
             category_id: None,
             category_source: CategorySource::None,
             is_transfer: false,

@@ -222,6 +222,12 @@ impl Bridge {
             .transpose()
     }
 
+    /// Like `from_settings`, but an error when not connected.
+    pub fn connected() -> Result<Self> {
+        Self::from_settings()?
+            .context("SimpleFIN is not connected: paste a setup token in [SETTINGS]")
+    }
+
     /// Accounts and transactions posted on or after `start` (unix seconds),
     /// including pending ones.
     pub fn accounts(&self, start: i64) -> Result<AccountSet, BridgeError> {

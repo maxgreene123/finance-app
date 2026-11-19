@@ -222,6 +222,26 @@ impl Categorizer {
     }
 }
 
+/// Adds a "description contains `pattern`" rule and re-applies all rules.
+/// Returns how many transactions changed.
+pub fn add_contains_rule(conn: &Connection, pattern: &str, category_id: i64) -> Result<usize> {
+    db::add_rule(
+        conn,
+        &Rule {
+            id: 0,
+            field: RuleField::Any,
+            match_type: MatchType::Contains,
+            pattern: pattern.to_string(),
+            account_id: None,
+            min_cents: None,
+            max_cents: None,
+            category_id,
+            priority: 0,
+        },
+    )?;
+    apply_all(conn)
+}
+
 /// Re-categorizes every transaction the user has not categorized by hand.
 /// Returns how many changed.
 pub fn apply_all(conn: &Connection) -> Result<usize> {

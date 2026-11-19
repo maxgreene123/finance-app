@@ -9,7 +9,7 @@ use rusqlite::Connection;
 
 use crate::model::*;
 use crate::simplefin::{self, AccountSet, Bridge, BridgeError, SAccount, STxn};
-use crate::{categorize, db, transfers};
+use crate::{categorize, db, secrets, transfers};
 
 /// Days re-fetched before the last sync, to pick up late-posting and
 /// pending → posted changes.
@@ -144,9 +144,6 @@ fn to_txn(account: &str, t: &STxn, today: NaiveDate) -> Option<Txn> {
         merchant_name: payee,
         amount_cents: simplefin::amount_cents(&t.amount)?,
         pending: t.pending || t.posted == 0,
-        pending_txn_id: None,
-        pfc_primary: None,
-        pfc_detailed: None,
         category_id: None,
         category_source: CategorySource::None,
         is_transfer: false,
@@ -193,16 +190,16 @@ pub fn apply(
         let id = account_id(a);
         let balance = simplefin::amount_cents(&a.balance).unwrap_or(0);
         let kind = guess_kind(&a.name, &institution, balance).to_string();
+        let (name, mask) = split_mask(&a.name);
         db::upsert_account(
             &tx,
             &Account {
                 id: id.clone(),
                 item_id: Some(item.clone()),
                 institution: institution.clone(),
-                name: split_mask(&a.name).0,
-                mask: split_mask(&a.name).1,
+                name,
+                mask,
                 kind,
-                subtype: None,
                 balance_cents: balance,
                 available_cents: a
                     .available_balance
@@ -296,6 +293,17 @@ pub fn sync_all(conn: &Connection, bridge: &Bridge) -> Result<SyncReport> {
     db::meta_set(conn, "last_sync", &Utc::now().to_rfc3339())?;
     post_process(conn)?;
     Ok(report)
+}
+
+/// Claims a setup token, saves the access URL to the keychain, and syncs.
+pub fn connect(conn: &Connection, token: &str) -> Result<String> {
+    let access = simplefin::claim(token)?;
+    secrets::set(secrets::SIMPLEFIN_ACCESS_URL, &access)?;
+    let bridge = Bridge::from_access_url(&access)?;
+    Ok(format!(
+        "SimpleFIN connected · {}",
+        sync_all(conn, &bridge)?.summary()
+    ))
 }
 
 /// Run after any data change: transfer detection, then categorization.

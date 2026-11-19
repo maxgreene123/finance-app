@@ -69,7 +69,6 @@ pub struct Category {
 pub struct Item {
     pub item_id: String,
     pub institution_name: String,
-    pub cursor: Option<String>,
     pub last_sync: Option<String>,
     pub status: String,
     pub error: Option<String>,
@@ -83,19 +82,12 @@ pub struct Account {
     pub name: String,
     pub mask: Option<String>,
     pub kind: String,
-    pub subtype: Option<String>,
     /// Signed: assets positive, liabilities (credit, loan) negative.
     pub balance_cents: Cents,
     pub available_cents: Option<Cents>,
     pub currency: String,
     pub hidden: bool,
     pub updated_at: Option<String>,
-}
-
-impl Account {
-    pub fn is_liability(&self) -> bool {
-        is_liability_type(&self.kind)
-    }
 }
 
 /// How accounts are grouped on the dashboard.
@@ -133,8 +125,7 @@ impl AccountGroup {
             "loan" => AccountGroup::Loans,
             "investment" | "brokerage" => AccountGroup::Investing,
             _ => {
-                let text =
-                    format!("{} {}", a.name, a.subtype.as_deref().unwrap_or("")).to_lowercase();
+                let text = a.name.to_lowercase();
                 let saving = [
                     "saving",
                     "money market",
@@ -176,24 +167,11 @@ pub struct Txn {
     pub merchant_name: Option<String>,
     pub amount_cents: Cents,
     pub pending: bool,
-    pub pending_txn_id: Option<String>,
-    pub pfc_primary: Option<String>,
-    pub pfc_detailed: Option<String>,
     pub category_id: Option<i64>,
     pub category_source: CategorySource,
     pub is_transfer: bool,
     pub notes: Option<String>,
     pub source: String,
-}
-
-impl Txn {
-    /// Best display name: the payee name, else the raw description.
-    pub fn display_name(&self) -> &str {
-        match &self.merchant_name {
-            Some(m) if !m.trim().is_empty() => m,
-            _ => &self.name,
-        }
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -345,7 +323,6 @@ mod tests {
             name: name.into(),
             mask: None,
             kind: kind.into(),
-            subtype: None,
             balance_cents: 0,
             available_cents: None,
             currency: "USD".into(),

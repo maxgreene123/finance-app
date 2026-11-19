@@ -5,3 +5,8 @@
 .env
 dist/
 .DS_Store
+
+# makepkg work dirs and output (packaging/arch)
+/packaging/arch/pkg/
+/packaging/arch/src/
+/packaging/arch/*.pkg.tar.*

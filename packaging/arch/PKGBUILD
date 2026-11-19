@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Balances, spending, and automatic transaction categorization"
 arch=('x86_64')
 license=('unknown')
-depends=('fontconfig' 'libxkbcommon' 'wayland' 'dbus' 'xdg-desktop-portal')
+depends=('fontconfig' 'freetype2' 'libxkbcommon' 'wayland' 'dbus' 'xdg-desktop-portal')
 makedepends=('cargo' 'pkgconf')
 # makepkg's LTO breaks linking aws-lc (Cargo does its own LTO); the binary is
 # already stripped, so skip the empty debug package.

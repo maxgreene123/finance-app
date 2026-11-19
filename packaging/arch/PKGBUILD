@@ -7,7 +7,7 @@ arch=('x86_64')
 license=('unknown')
 depends=('fontconfig' 'libxkbcommon' 'wayland' 'dbus' 'xdg-desktop-portal')
 makedepends=('cargo' 'pkgconf')
-optdepends=('gnome-keyring: Secret Service for Plaid tokens' 'kwallet: Secret Service for Plaid tokens')
+optdepends=('gnome-keyring: Secret Service for the SimpleFIN key' 'kwallet: Secret Service for the SimpleFIN key')
 
 build() {
   cd "$startdir/../.."

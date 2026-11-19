@@ -13,7 +13,6 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            formats: appimage,deb
           - os: windows-latest
             formats: nsis
           - os: macos-latest
@@ -34,10 +33,25 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
       - name: Package
+        if: matrix.formats
         run: |
           cargo install cargo-packager --locked
           cargo packager --release --formats ${{ matrix.formats }}
       - uses: actions/upload-artifact@v4
+        if: matrix.formats
         with:
           name: finance-${{ runner.os }}
           path: dist/*
+
+  flatpak:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: Finance.flatpak
+          manifest-path: packaging/flatpak/io.github.maxgreene123.Finance.yml
+          cache-key: flatpak-${{ hashFiles('Cargo.lock') }}

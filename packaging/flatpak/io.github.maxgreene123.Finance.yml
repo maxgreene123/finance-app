@@ -1,0 +1,47 @@
+# Built by scripts/release.sh. Install: flatpak install --user dist/Finance.flatpak
+id: io.github.maxgreene123.Finance
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: finance
+rename-desktop-file: finance.desktop
+rename-icon: finance
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # SimpleFIN key lives in the host keyring.
+  - --talk-name=org.freedesktop.secrets
+  # Share the database with non-Flatpak builds: ~/.config/finance-app.
+  - --filesystem=xdg-config/finance-app:create
+  - --unset-env=XDG_CONFIG_HOME
+modules:
+  - name: finance
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/rust-stable/bin
+      # Lets cargo download crates; fine for local builds, not for Flathub.
+      build-args:
+        - --share=network
+      env:
+        CARGO_HOME: /run/build/finance/cargo
+    build-commands:
+      - cargo build --release --locked
+      - install -Dm755 target/release/finance /app/bin/finance
+      - install -Dm644 packaging/finance.desktop /app/share/applications/finance.desktop
+      - install -Dm644 assets/icon/icon-256.png /app/share/icons/hicolor/256x256/apps/finance.png
+      - install -Dm644 assets/icon/icon-512.png /app/share/icons/hicolor/512x512/apps/finance.png
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - .git
+          - target
+          - dist
+          - .flatpak-builder
+          - flatpak_app  # CI build dir
+          - repo         # CI repo dir

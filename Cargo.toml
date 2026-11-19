@@ -23,6 +23,12 @@ serde_json = "1.0.154"
 slint = "1.19.0"
 webbrowser = "1.2.7"
 
+# FemtoVG, Slint's default renderer, draws unhinted glyphs that look jagged at
+# Windows' fractional display scaling (125%, 150%). Slint prefers Skia when it
+# is built in, and Skia hints text properly.
+[target.'cfg(windows)'.dependencies]
+slint = { version = "1.19.0", features = ["renderer-skia"] }
+
 [build-dependencies]
 slint-build = "1.19.0"
 winresource = "0.1.34"

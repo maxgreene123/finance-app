@@ -49,3 +49,36 @@ icons = [
     "assets/icon/icon-512.png",
     "assets/icon/icon-256.png",
 ]
+
+# Puts the install folder (and finance-app.exe) on the user PATH; the
+# uninstaller takes it off again.
+[package.metadata.packager.nsis]
+preinstall-section = """
+!include WinMessages.nsh
+${UnStrRep}
+
+Section AddToPath
+  ReadRegStr $0 HKCU "Environment" "Path"
+  ${StrLoc} $1 ";$0;" ";$INSTDIR;" ">"
+  ${If} $1 == ""
+    ${If} $0 == ""
+      StrCpy $0 "$INSTDIR"
+    ${Else}
+      StrCpy $0 "$0;$INSTDIR"
+    ${EndIf}
+    WriteRegExpandStr HKCU "Environment" "Path" "$0"
+    SendMessage ${HWND_BROADCAST} ${WM_SETTINGCHANGE} 0 "STR:Environment" /TIMEOUT=5000
+  ${EndIf}
+SectionEnd
+
+Section un.RemoveFromPath
+  ReadRegStr $0 HKCU "Environment" "Path"
+  ${UnStrRep} $1 ";$0;" ";$INSTDIR;" ";"
+  StrCpy $1 $1 "" 1
+  StrCpy $1 $1 -1
+  ${If} $1 != $0
+    WriteRegExpandStr HKCU "Environment" "Path" "$1"
+    SendMessage ${HWND_BROADCAST} ${WM_SETTINGCHANGE} 0 "STR:Environment" /TIMEOUT=5000
+  ${EndIf}
+SectionEnd
+"""

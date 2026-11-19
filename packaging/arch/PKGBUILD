@@ -11,12 +11,13 @@ optdepends=('gnome-keyring: Secret Service for the SimpleFIN key' 'kwallet: Secr
 
 build() {
   cd "$startdir/../.."
-  cargo build --release --locked
+  cargo build --release --locked --bin finance
 }
 
 package() {
   cd "$startdir/../.."
   install -Dm755 target/release/finance "$pkgdir/usr/bin/finance"
+  ln -s finance "$pkgdir/usr/bin/finance-app"
   install -Dm644 assets/icon/icon-512.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/finance.png"
   install -Dm644 assets/icon/icon-256.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/finance.png"
   install -Dm644 packaging/finance.desktop "$pkgdir/usr/share/applications/finance.desktop"

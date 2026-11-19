@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds a release package for the current OS into dist/.
-#   macOS: dist/Finance.app and dist/Finance.dmg
+#   macOS: dist/Finance.pkg (installs Finance.app and the finance-app command)
 #   Linux: dist/Finance.flatpak (Arch: packaging/arch/PKGBUILD)
 # Windows: use scripts\release.ps1.
 set -euo pipefail
@@ -10,25 +10,26 @@ export PATH="/opt/homebrew/opt/rustup/bin:$HOME/.cargo/bin:$PATH"
 case "$(uname -s)" in
   Darwin)
     command -v cargo-packager >/dev/null || cargo install cargo-packager --locked
-    rm -rf dist/Finance.app dist/Finance.dmg dist/.dmg-staging
+    rm -rf dist/Finance.app dist/Finance.pkg dist/.pkg
     cargo packager --release --formats app
-    # Unsigned. cargo-packager's dmg step scripts Finder and can time out,
-    # so build the DMG directly.
-    mkdir -p dist/.dmg-staging
-    cp -R dist/Finance.app dist/.dmg-staging/
-    ln -s /Applications dist/.dmg-staging/Applications
-    if diskutil image create from --help >/dev/null 2>&1; then
-      # Show output only on failure; the progress meter is noise.
-      if ! out=$(diskutil image create from --format UDZO --volumeName Finance dist/.dmg-staging dist/Finance.dmg 2>&1); then
-        echo "$out" >&2
-        exit 1
-      fi
-    else
-      # Older macOS and CI runners lack `diskutil image`.
-      hdiutil create -volname Finance -srcfolder dist/.dmg-staging -ov -format UDZO dist/Finance.dmg >/dev/null
-    fi
-    rm -rf dist/.dmg-staging
-    echo "Built dist/Finance.app and dist/Finance.dmg"
+    # Unsigned. A .pkg rather than a DMG so installing also links the command.
+    mkdir -p dist/.pkg/root dist/.pkg/scripts
+    cp -R dist/Finance.app dist/.pkg/root/
+    cat > dist/.pkg/scripts/postinstall <<'EOF'
+#!/bin/sh
+mkdir -p /usr/local/bin
+ln -sf /Applications/Finance.app/Contents/MacOS/finance /usr/local/bin/finance-app
+EOF
+    chmod +x dist/.pkg/scripts/postinstall
+    # Always install to /Applications, where the link points.
+    pkgbuild --analyze --root dist/.pkg/root dist/.pkg/component.plist >/dev/null
+    plutil -replace 0.BundleIsRelocatable -bool NO dist/.pkg/component.plist
+    version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+    pkgbuild --root dist/.pkg/root --component-plist dist/.pkg/component.plist \
+      --install-location /Applications --scripts dist/.pkg/scripts \
+      --identifier local.finance.app --version "$version" dist/Finance.pkg >/dev/null
+    rm -rf dist/.pkg
+    echo "Built dist/Finance.pkg"
     ;;
   Linux)
     command -v flatpak-builder >/dev/null || { echo "Install flatpak-builder first" >&2; exit 1; }

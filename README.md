@@ -1,56 +1,47 @@
 # Finance
 
-A personal Quicken alternative in Rust. It shows balances and spending and categorizes transactions automatically. It runs on Linux, Windows, and macOS, with a UI styled after the Quickshell theme in [hyprland-dotfiles](https://github.com/maxgreene123/hyprland-dotfiles).
+Personal finance app in Rust for Linux, Windows, and macOS. It shows balances and spending and categorizes transactions automatically.
 
-## Run
+## Setup
 
-```sh
-cargo run --release      # the app
-cargo run -- help        # CLI commands
-```
+1. On [SimpleFIN Bridge](https://bridge.simplefin.org) ($1.50/month), add your banks and create an app connection. Copy the **setup token**.
+2. Open Finance, paste the token, and click `[CONNECT]`.
 
-On Linux, install `fontconfig`, `libxkbcommon`, `wayland`, `dbus`, `xdg-desktop-portal`, and a Secret Service (gnome-keyring or KWallet).
-
-## Connect banks
-
-Finance gets read-only bank data from [SimpleFIN Bridge](https://bridge.simplefin.org) ($1.50/month).
-
-1. On the Bridge, add your banks and create an app connection. Copy the **setup token**.
-2. In Finance, paste the token and click `[CONNECT]`.
-
-Good to know:
-- The Bridge refreshes about once a day and returns at most 90 days per request. Import older history from OFX, QFX, or CSV files in `[ACCOUNTS]`.
-- When a bank needs a new sign-in, click `[FIX]`, sign in on the Bridge, then click `[SYNC NOW]`.
+The Bridge refreshes about once a day and returns at most 90 days of history. For older history, import OFX, QFX, or CSV files in `[ACCOUNTS]`. When a bank needs a new sign-in, click `[FIX]`.
 
 ## Categories
 
-The first match wins:
-
-1. A category you set by hand.
-2. Your rules.
-3. Transfers and card payments, which are left out of spending totals.
-4. Built-in merchant rules (`src/categorize/defaults.rs`).
-
-When you change a category, Finance offers `[ALWAYS: "MERCHANT" → Category]` to make it a rule.
+The first match wins: your manual choice, your rules, transfers, then the built-in merchant rules in `src/categorize/defaults.rs`. When you change a category by hand, Finance offers to make it a rule. Transfers don't count as spending.
 
 ## Data
 
-- **Database:** `finance.db` (SQLite, not encrypted). It's in `~/.config/finance-app` on macOS and Linux, and in `Documents\finance-data` on Windows. Set `FINANCE_DATA_DIR` to use a different folder.
-- **Secrets:** the SimpleFIN access key is kept in the OS keychain, not in the database.
+Finance keeps everything in `finance.db`, an unencrypted SQLite file. The folder is `~/.config/finance-app` on macOS and Linux and `Documents\finance-data` on Windows. Set `FINANCE_DATA_DIR` to use a different folder. The SimpleFIN key is kept in the OS keychain.
 
-To move to another computer, use `[SETTINGS]` → `[EXPORT BACKUP]`. This creates a `.finbak` file encrypted with your passphrase (Argon2id and XChaCha20-Poly1305). On the other computer, click `[IMPORT BACKUP]` and enter the same passphrase. Importing replaces all data there. The old data is saved to `backups/` first. Anyone with the file and the passphrase can read your bank data, so keep both private.
+To move to another computer, use `[EXPORT BACKUP]` to save a passphrase-encrypted `.finbak` file. Then use `[IMPORT BACKUP]` on the other computer. Importing replaces that computer's data. Its old data is saved to `backups/` first.
+
+## Command line
+
+The Windows installer, the macOS `.pkg`, and the Arch package add a `finance-app` command to your PATH. Run `finance-app help` to list its commands: `sync`, `import`, `accounts`, `export-backup`, and more. Flatpak apps can't add commands to your PATH, so with the Flatpak, run `flatpak run io.github.maxgreene123.Finance help` instead.
+
+## Develop
+
+```sh
+cargo run --release    # app
+cargo run -- help      # CLI
+cargo test
+```
+
+Linux needs `fontconfig`, `libxkbcommon`, `wayland`, `dbus`, `xdg-desktop-portal`, and a Secret Service such as gnome-keyring.
 
 ## Build
 
 | OS | Command | Output |
 |---|---|---|
-| macOS | `./scripts/release.sh` | `dist/Finance.dmg` |
+| macOS | `./scripts/release.sh` | `dist/Finance.pkg` |
 | Linux | `./scripts/release.sh` | `dist/Finance.flatpak` |
 | Arch | `cd packaging/arch && makepkg -si` | installed package |
 | Windows | `powershell -ExecutionPolicy Bypass -File scripts\release.ps1` | `dist\finance_<version>_x64-setup.exe` |
 
-- **Linux:** needs `flatpak-builder`. Install the result with `flatpak install --user dist/Finance.flatpak`.
-- **Windows:** needs Visual Studio Build Tools (C++ workload and a Windows SDK).
-- **Builds are unsigned.** On macOS, right-click the app → **Open** the first time, then click **Always Allow** at the Keychain prompt after each update. On Windows, click **More info** → **Run anyway** at the SmartScreen warning.
-
-CI (`.github/workflows/build.yml`) tests and packages on all three operating systems.
+- **Linux:** needs `flatpak-builder`.
+- **Windows:** needs Visual Studio Build Tools with C++ and a Windows SDK.
+- **Unsigned builds:** on macOS, right-click the `.pkg` and choose **Open**. On Windows, click **More info** → **Run anyway**.

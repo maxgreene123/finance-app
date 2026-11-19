@@ -30,7 +30,7 @@ modules:
       env:
         CARGO_HOME: /run/build/finance/cargo
     build-commands:
-      - cargo build --release --locked
+      - cargo build --release --locked --bin finance
       - install -Dm755 target/release/finance /app/bin/finance
       - install -Dm644 packaging/finance.desktop /app/share/applications/finance.desktop
       - install -Dm644 assets/icon/icon-256.png /app/share/icons/hicolor/256x256/apps/finance.png
@@ -43,5 +43,3 @@ modules:
           - target
           - dist
           - .flatpak-builder
-          - flatpak_app  # CI build dir
-          - repo         # CI repo dir

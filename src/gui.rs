@@ -14,9 +14,9 @@ use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, Utc};
 use rusqlite::Connection;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
-use finance::model::*;
-use finance::simplefin::{self, Bridge};
-use finance::{backup, categorize, db, import, secrets, sync};
+use crate::model::*;
+use crate::simplefin::{self, Bridge};
+use crate::{backup, categorize, db, import, secrets, sync};
 
 const INTERVAL_HOURS: [i64; 5] = [0, 1, 6, 12, 24];
 const DEFAULT_INTERVAL: usize = 2;

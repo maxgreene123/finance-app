@@ -1060,23 +1060,16 @@ fn report(ui: &AppWindow, result: Result<impl AsRef<str>>) {
     }
 }
 
-/// Opens the data folder, with finance.db selected on macOS and Windows.
+/// Opens the data folder, with finance.db selected on Windows.
 fn reveal_in_file_manager(dir: &Path) -> Result<()> {
     std::fs::create_dir_all(dir)?;
     let db = db::db_path(dir);
-    let opener = if cfg!(target_os = "macos") {
-        "open"
-    } else if cfg!(windows) {
-        "explorer"
+    let mut cmd = Command::new(if cfg!(windows) { "explorer" } else { "xdg-open" });
+    if cfg!(windows) && db.exists() {
+        cmd.arg(format!("/select,{}", db.display()));
     } else {
-        "xdg-open"
-    };
-    let mut cmd = Command::new(opener);
-    match (db.exists(), opener) {
-        (true, "open") => cmd.arg("-R").arg(&db),
-        (true, "explorer") => cmd.arg(format!("/select,{}", db.display())),
-        _ => cmd.arg(dir),
-    };
+        cmd.arg(dir);
+    }
     cmd.spawn()
         .with_context(|| format!("opening {} in the file manager", dir.display()))?;
     Ok(())

@@ -38,7 +38,6 @@ pub const DEFAULT_CATEGORIES: &[(&str, CategoryKind)] = &[
 ];
 
 /// Data folder: `FINANCE_DATA_DIR` if set, otherwise
-/// - macOS: `~/.config/finance-app`
 /// - Linux: `$XDG_CONFIG_HOME/finance-app`, default `~/.config/finance-app`
 /// - Windows: `Documents\finance-data`
 pub fn data_dir() -> Result<PathBuf> {

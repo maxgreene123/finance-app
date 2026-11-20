@@ -15,7 +15,7 @@ chrono = "0.4.45"
 csv = "1.4.0"
 directories = "6.0.0"
 getrandom = "0.2"
-keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
+keyring = { version = "3", features = ["windows-native", "sync-secret-service", "crypto-rust"] }
 regex = "1.13.2"
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "json", "blocking"] }
 rfd = "0.18.0"
@@ -38,7 +38,7 @@ winresource = "0.1.34"
 lto = "thin"
 strip = true
 
-# Used by scripts/release.sh (macOS) and scripts/release.ps1 (Windows).
+# Used by scripts/release.ps1 (Windows).
 [package.metadata.packager]
 product-name = "Finance"
 identifier = "local.finance.app"
@@ -47,7 +47,6 @@ description = "Balances, spending, and automatic categorization"
 before-packaging-command = "cargo build --release"
 out-dir = "dist"
 icons = [
-    "assets/icon/icon.icns",
     "assets/icon/icon.ico",
     "assets/icon/icon-512.png",
     "assets/icon/icon-256.png",

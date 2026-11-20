@@ -1,9 +1,8 @@
-//! OS keychain storage: macOS Keychain, Windows Credential Manager, Linux
-//! Secret Service. The SimpleFIN access URL never touches SQLite.
+//! OS keychain storage: Windows Credential Manager, Linux Secret Service.
+//! The SimpleFIN access URL never touches SQLite.
 //!
 //! Each value is read from the keychain at most once per process and then
-//! kept in memory. macOS may ask permission on every keychain read by an app
-//! whose signature changed, so caching keeps that to one prompt per launch.
+//! kept in memory, so a locked keyring prompts at most once per launch.
 
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};

@@ -28,10 +28,10 @@ struct State {
     month: NaiveDate,
     txn_month: NaiveDate,
     categories: Vec<Category>,
-    /// Account filter index → account id (0 = all).
+    /// Account filter index → id; 0 is all.
     filter_accounts: Vec<Option<String>>,
     txn_model: Rc<VecModel<TxnRow>>,
-    /// Rule offered after a manual categorization: (pattern, category id).
+    /// Rule offered after a manual pick: (pattern, category id).
     learn: Option<(String, i64)>,
     pending_import: Option<PathBuf>,
 }
@@ -45,7 +45,7 @@ struct App {
     db_path: Rc<PathBuf>,
 }
 
-/// `bind!(ui, app, on_x(args) => body, ...)` gives each callback its own `app` clone.
+/// `bind!(ui, app, on_x(args) => body, ...)`: one `app` clone per callback.
 macro_rules! bind {
     ($ui:ident, $app:ident, $($on:ident($($arg:pat_param),*) => $body:expr),* $(,)?) => {$({
         let $app = $app.clone();
@@ -74,7 +74,7 @@ pub fn run(conn: Connection, db_path: PathBuf, data_dir: PathBuf) -> Result<()> 
         busy: Arc::new(AtomicBool::new(false)),
         db_path: Rc::new(db_path),
     };
-    // Open on a given panel (dash, accts, txns, rules, set); handy for screenshots.
+    // Start panel (dash, accts, txns, rules, set), for screenshots.
     if let Ok(p) = std::env::var("FINANCE_START_PANEL") {
         ui.set_panel(s(p));
     }
@@ -120,7 +120,7 @@ pub fn run(conn: Connection, db_path: PathBuf, data_dir: PathBuf) -> Result<()> 
         on_export_csv() => app.export_csv(),
     );
 
-    // Auto sync: at launch if due, then checked every minute.
+    // Auto sync at launch if due, then checked every minute.
     if sync_due(&app.st.borrow().conn, ui.get_interval_index()) {
         app.start_sync();
     }
@@ -187,8 +187,7 @@ impl App {
         }
     }
 
-    /// Runs network work on a thread with its own connection, then reports
-    /// and refreshes on the UI thread.
+    /// Runs `job` on a thread with its own connection; reports on the UI thread.
     fn spawn_job<F>(&self, label: &str, job: F)
     where
         F: FnOnce(&Connection) -> Result<String> + Send + 'static,
@@ -246,7 +245,7 @@ impl App {
 
     fn import_file(&self, target: &str) {
         let ui = self.ui();
-        // File dialogs run before borrowing state: the timer may fire while they are open.
+        // Dialog before borrowing state: the timer can fire while it is open.
         let Some(path) = rfd::FileDialog::new()
             .set_title("Import transactions")
             .add_filter("Bank files", &["ofx", "qfx", "qbo", "csv"])
@@ -495,8 +494,7 @@ impl App {
         };
         let name = path
             .file_name()
-            .map(|n| n.to_string_lossy().to_string())
-            .unwrap_or_default();
+            .map_or_default(|n| n.to_string_lossy().to_string());
         self.st.borrow_mut().pending_import = Some(path);
         ui.set_import_pending(s(name));
         show_info(
@@ -693,7 +691,7 @@ impl State {
         ui.set_net(s(format_money(cf.income - cf.spending)));
         ui.set_cashflow_negative(cf.income < cf.spending);
 
-        // Each group: a header row with its subtotal, then its accounts.
+        // Per group: a subtotal header, then its accounts.
         let accounts: Vec<Account> = db::accounts(&self.conn)?
             .into_iter()
             .filter(|a| !a.hidden)
@@ -909,7 +907,7 @@ impl State {
         }
     }
 
-    /// Sets a transaction's category by hand and offers to make it a rule.
+    /// Manual category; offers it as a rule.
     fn set_category(&mut self, ui: &AppWindow, txn_id: &str, index: i32) -> Result<()> {
         let cat = (index > 0)
             .then(|| self.categories.get(index as usize - 1).cloned())
@@ -931,7 +929,7 @@ impl State {
                 self.learn = Some((pattern, c.id));
             }
         }
-        // Update the row in place so the list keeps its scroll position.
+        // In place, so the list keeps its scroll position.
         for i in 0..self.txn_model.row_count() {
             if let Some(mut row) = self.txn_model.row_data(i)
                 && row.id == txn_id
@@ -946,7 +944,7 @@ impl State {
 
     fn txn_row(&self, r: &db::TxnListRow, short_date: bool) -> TxnRow {
         let t = &r.txn;
-        // Combo index: 0 = Uncategorized, then categories in order.
+        // Combo index: 0 is Uncategorized.
         let category_index = t
             .category_id
             .and_then(|id| self.categories.iter().position(|c| c.id == id))
@@ -1000,7 +998,7 @@ fn month_end(d: NaiveDate) -> NaiveDate {
     add_months(d, 1) - Duration::days(1)
 }
 
-/// Time since an RFC 3339 timestamp: ("5m", 5), ("3h", 180), ("2d", 2880).
+/// Age of an RFC 3339 timestamp: ("5m", 5), ("3h", 180), ("2d", 2880).
 fn age_label(ts: &str) -> Option<(String, i64)> {
     let t = DateTime::parse_from_rfc3339(ts).ok()?.with_timezone(&Utc);
     let mins = (Utc::now() - t).num_minutes().max(0);
@@ -1032,7 +1030,7 @@ fn account_label(a: &Account) -> String {
     }
 }
 
-/// "Amex Blue Cash •1005", without repeating the bank ("Discover it Card •3321").
+/// "Amex Blue Cash •1005"; no repeated bank ("Discover it Card •3321").
 fn institution_and_account(a: &Account) -> String {
     let inst = short_institution(&a.institution);
     let label = account_label(a);
@@ -1060,7 +1058,6 @@ fn report(ui: &AppWindow, result: Result<impl AsRef<str>>) {
     }
 }
 
-/// Opens the data folder in the file manager.
 fn reveal_in_file_manager(dir: &Path) -> Result<()> {
     std::fs::create_dir_all(dir)?;
     Command::new("xdg-open")

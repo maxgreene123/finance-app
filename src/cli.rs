@@ -1,5 +1,4 @@
-//! Command line shared by the `finance` and `finance-app` binaries.
-//! With no arguments it opens the app.
+//! Command line for both binaries. No arguments opens the app.
 
 use std::path::Path;
 

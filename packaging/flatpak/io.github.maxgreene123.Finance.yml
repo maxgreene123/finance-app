@@ -14,9 +14,9 @@ finish-args:
   - --socket=wayland
   - --socket=fallback-x11
   - --device=dri
-  # SimpleFIN key lives in the host keyring.
+  # Host keyring holds the SimpleFIN key.
   - --talk-name=org.freedesktop.secrets
-  # Share the database with non-Flatpak builds: ~/.config/finance-app.
+  # Same database as non-Flatpak builds.
   - --filesystem=xdg-config/finance-app:create
   - --unset-env=XDG_CONFIG_HOME
 modules:
@@ -24,7 +24,7 @@ modules:
     buildsystem: simple
     build-options:
       append-path: /usr/lib/sdk/rust-stable/bin
-      # Lets cargo download crates; fine for local builds, not for Flathub.
+      # Cargo downloads crates: local builds only, not Flathub.
       build-args:
         - --share=network
       env:

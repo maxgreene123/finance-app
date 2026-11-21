@@ -1,4 +1,4 @@
-// The `finance-app` command on PATH: same as `finance`.
+// `finance-app` on PATH: same as `finance`.
 fn main() {
     finance::cli::main()
 }

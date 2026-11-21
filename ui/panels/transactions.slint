@@ -11,6 +11,9 @@ component TxnLine {
     in property <[string]> category-names;
     callback set-category(string, int);
 
+    // ListView reuses rows and a pick breaks the binding: resync on row change.
+    changed line => { combo.current-index = root.line.category-index; }
+
     height: 32px;
     Rectangle {
         background: touch.has-hover ? Theme.surface : transparent;
@@ -33,7 +36,7 @@ component TxnLine {
             width: 170px;
             color: Theme.muted;
         }
-        FlatCombo {
+        combo := FlatCombo {
             compact: true;
             width: 190px;
             model: root.category-names;

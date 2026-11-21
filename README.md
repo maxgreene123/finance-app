@@ -1,45 +1,43 @@
-# Finance
+# Finance for Linux
 
-Personal finance app in Rust for Linux. It shows balances and spending and categorizes transactions automatically.
+Personal finance app in Rust. It shows balances and spending and categorizes transactions automatically.
 
-For Windows, use [Finance for Windows](https://github.com/maxgreene123/finance-app-windows). For iPhone and Mac, use [Finance for iPhone and Mac](https://github.com/maxgreene123/finance-app-osx). They all read the same data.
+Also available for [Windows](https://github.com/maxgreene123/finance-app-windows) and [iPhone and Mac](https://github.com/maxgreene123/finance-app-osx). All versions use the same data.
 
 ## Setup
 
 1. On [SimpleFIN Bridge](https://bridge.simplefin.org) ($1.50/month), add your banks and create an app connection. Copy the **setup token**.
 2. Open Finance, paste the token, and click `[CONNECT]`.
 
-The Bridge refreshes about once a day and returns at most 90 days of history. For older history, import OFX, QFX, or CSV files in `[ACCOUNTS]`. When a bank needs a new sign-in, click `[FIX]`.
+The Bridge refreshes about once a day and keeps 90 days of history. For older history, import OFX, QFX, or CSV files in `[ACCOUNTS]`. When a bank needs a new sign-in, click `[FIX]`.
 
 ## Categories
 
-The first match wins: your manual choice, your rules, transfers, then the built-in merchant rules in `src/categorize/defaults.rs`. When you change a category by hand, Finance offers to make it a rule. Transfers don't count as spending.
+The first match wins: your manual choice, your rules, transfers, then the built-in rules in `src/categorize/defaults.rs`. When you change a category by hand, Finance offers to make it a rule. Transfers don't count as spending.
 
 ## Data
 
-Finance keeps everything in `finance.db`, an unencrypted SQLite file. The folder is `~/.config/finance-app`. Set `FINANCE_DATA_DIR` to use a different folder. The SimpleFIN key is kept in the OS keychain.
+Data is in `~/.config/finance-app/finance.db`, an unencrypted SQLite file. Set `FINANCE_DATA_DIR` to use another folder. The SimpleFIN key is in the system keyring.
 
-To move to another computer, use `[EXPORT BACKUP]` to save a passphrase-encrypted `.finbak` file. Then use `[IMPORT BACKUP]` on the other computer. Importing replaces that computer's data. Its old data is saved to `backups/` first.
+To move to another computer, click `[EXPORT BACKUP]` to save a passphrase-encrypted `.finbak` file. On the other computer, click `[IMPORT BACKUP]`. Importing replaces that computer's data, after saving a copy to `backups/`.
 
 ## Command line
 
-The Arch package adds a `finance-app` command to your PATH. Run `finance-app help` to list its commands: `sync`, `import`, `accounts`, `export-backup`, and more. Flatpak apps can't add commands to your PATH, so with the Flatpak, run `flatpak run io.github.maxgreene123.Finance help` instead.
+Run `finance-app help` for the commands, such as `sync`, `import`, and `export-backup`. The Arch package adds `finance-app` to your PATH. With the Flatpak, run `flatpak run io.github.maxgreene123.Finance help`.
 
 ## Develop
 
 ```sh
 cargo run --release    # app
-cargo run -- help      # CLI
+cargo run -- help      # command line
 cargo test
 ```
 
-Linux needs `fontconfig`, `libxkbcommon`, `wayland`, `dbus`, `xdg-desktop-portal`, and a Secret Service such as gnome-keyring.
+Needs `fontconfig`, `libxkbcommon`, `wayland`, `dbus`, `xdg-desktop-portal`, and a Secret Service such as gnome-keyring.
 
 ## Build
 
-| OS | Command | Output |
-|---|---|---|
-| Linux | `./scripts/release.sh` | `dist/Finance.flatpak` |
-| Arch | `cd packaging/arch && makepkg -si` | installed package |
-
-The Flatpak build needs `flatpak-builder`.
+```sh
+./scripts/release.sh                 # dist/Finance.flatpak (needs flatpak-builder)
+cd packaging/arch && makepkg -si     # Arch package
+```

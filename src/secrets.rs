@@ -1,8 +1,5 @@
-//! OS keychain storage (Secret Service, e.g. gnome-keyring).
-//! The SimpleFIN access URL never touches SQLite.
-//!
-//! Each value is read from the keychain at most once per process and then
-//! kept in memory, so a locked keyring prompts at most once per launch.
+//! Secret Service keychain; the SimpleFIN access URL never touches SQLite.
+//! Values are cached per process, so a locked keyring prompts once per launch.
 
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
@@ -13,7 +10,7 @@ const SERVICE: &str = "finance-app";
 
 pub const SIMPLEFIN_ACCESS_URL: &str = "simplefin_access_url";
 
-/// key → value as last read or written (`None` = known to be absent).
+/// Last read or written value per key; `None` means absent.
 fn cache() -> &'static Mutex<HashMap<String, Option<String>>> {
     static CACHE: OnceLock<Mutex<HashMap<String, Option<String>>>> = OnceLock::new();
     CACHE.get_or_init(|| Mutex::new(HashMap::new()))

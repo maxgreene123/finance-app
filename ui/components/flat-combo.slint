@@ -1,8 +1,7 @@
 import { ListView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 
-// Port of components/FlatCombo.qml. `compact` is the borderless variant
-// used inside table rows.
+// FlatCombo.qml. `compact`: borderless, for table rows.
 export component FlatCombo {
     in property <[string]> model;
     in-out property <int> current-index: 0;

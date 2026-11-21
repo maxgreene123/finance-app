@@ -22,8 +22,7 @@ rfd = "0.18.0"
 rusqlite = { version = "0.43.0", features = ["backup", "bundled"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
-# Skia renders crisp, hinted text; the default FemtoVG renderer looks jagged
-# and blurry.
+# Skia: crisp hinted text; FemtoVG looks blurry.
 slint = { version = "1.19.0", features = ["renderer-skia"] }
 webbrowser = "1.2.7"
 

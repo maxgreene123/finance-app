@@ -7,8 +7,7 @@ arch=('x86_64')
 license=('unknown')
 depends=('fontconfig' 'freetype2' 'libxkbcommon' 'wayland' 'dbus' 'xdg-desktop-portal')
 makedepends=('cargo' 'pkgconf')
-# makepkg's LTO breaks linking aws-lc (Cargo does its own LTO); the binary is
-# already stripped, so skip the empty debug package.
+# makepkg LTO breaks aws-lc linking (Cargo does LTO); binary is already stripped.
 options=('!lto' '!debug')
 optdepends=('gnome-keyring: Secret Service for the SimpleFIN key' 'kwallet: Secret Service for the SimpleFIN key')
 

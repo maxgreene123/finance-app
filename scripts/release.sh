@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Builds dist/Finance.flatpak. On Arch, packaging/arch/PKGBUILD builds a
-# native package instead.
+# Builds dist/Finance.flatpak. Arch: packaging/arch/PKGBUILD.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"

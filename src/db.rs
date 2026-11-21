@@ -38,20 +38,13 @@ pub const DEFAULT_CATEGORIES: &[(&str, CategoryKind)] = &[
 ];
 
 /// Data folder: `FINANCE_DATA_DIR` if set, otherwise
-/// - Linux: `$XDG_CONFIG_HOME/finance-app`, default `~/.config/finance-app`
-/// - Windows: `Documents\finance-data`
+/// `$XDG_CONFIG_HOME/finance-app`, default `~/.config/finance-app`.
 pub fn data_dir() -> Result<PathBuf> {
     if let Ok(dir) = std::env::var("FINANCE_DATA_DIR") {
         return Ok(PathBuf::from(dir));
     }
-    if cfg!(windows) {
-        let docs = directories::UserDirs::new()
-            .and_then(|u| u.document_dir().map(Path::to_path_buf))
-            .context("could not find your Documents folder")?;
-        return Ok(docs.join("finance-data"));
-    }
     let config = std::env::var_os("XDG_CONFIG_HOME")
-        .filter(|v| cfg!(target_os = "linux") && !v.is_empty())
+        .filter(|v| !v.is_empty())
         .map(PathBuf::from)
         .or_else(|| directories::BaseDirs::new().map(|b| b.home_dir().join(".config")))
         .context("could not find your home folder")?;

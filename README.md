@@ -1,8 +1,8 @@
 # Finance
 
-Personal finance app in Rust for Linux and Windows. It shows balances and spending and categorizes transactions automatically.
+Personal finance app in Rust for Linux. It shows balances and spending and categorizes transactions automatically.
 
-For iPhone and Mac, use [Finance for iPhone and Mac](https://github.com/maxgreene123/finance-app-osx). It reads the same data.
+For Windows, use [Finance for Windows](https://github.com/maxgreene123/finance-app-windows). For iPhone and Mac, use [Finance for iPhone and Mac](https://github.com/maxgreene123/finance-app-osx). They all read the same data.
 
 ## Setup
 
@@ -17,13 +17,13 @@ The first match wins: your manual choice, your rules, transfers, then the built-
 
 ## Data
 
-Finance keeps everything in `finance.db`, an unencrypted SQLite file. The folder is `~/.config/finance-app` on Linux and `Documents\finance-data` on Windows. Set `FINANCE_DATA_DIR` to use a different folder. The SimpleFIN key is kept in the OS keychain.
+Finance keeps everything in `finance.db`, an unencrypted SQLite file. The folder is `~/.config/finance-app`. Set `FINANCE_DATA_DIR` to use a different folder. The SimpleFIN key is kept in the OS keychain.
 
 To move to another computer, use `[EXPORT BACKUP]` to save a passphrase-encrypted `.finbak` file. Then use `[IMPORT BACKUP]` on the other computer. Importing replaces that computer's data. Its old data is saved to `backups/` first.
 
 ## Command line
 
-The Windows installer and the Arch package add a `finance-app` command to your PATH. Run `finance-app help` to list its commands: `sync`, `import`, `accounts`, `export-backup`, and more. Flatpak apps can't add commands to your PATH, so with the Flatpak, run `flatpak run io.github.maxgreene123.Finance help` instead.
+The Arch package adds a `finance-app` command to your PATH. Run `finance-app help` to list its commands: `sync`, `import`, `accounts`, `export-backup`, and more. Flatpak apps can't add commands to your PATH, so with the Flatpak, run `flatpak run io.github.maxgreene123.Finance help` instead.
 
 ## Develop
 
@@ -41,8 +41,5 @@ Linux needs `fontconfig`, `libxkbcommon`, `wayland`, `dbus`, `xdg-desktop-portal
 |---|---|---|
 | Linux | `./scripts/release.sh` | `dist/Finance.flatpak` |
 | Arch | `cd packaging/arch && makepkg -si` | installed package |
-| Windows | `powershell -ExecutionPolicy Bypass -File scripts\release.ps1` | `dist\finance_<version>_x64-setup.exe` |
 
-- **Linux:** needs `flatpak-builder`.
-- **Windows:** needs Visual Studio Build Tools with C++ and a Windows SDK.
-- **Unsigned builds:** on Windows, click **More info** → **Run anyway**.
+The Flatpak build needs `flatpak-builder`.

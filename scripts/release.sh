@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Builds a release package for the current OS into dist/.
-#   Linux: dist/Finance.flatpak (Arch: packaging/arch/PKGBUILD)
-# Windows: use scripts\release.ps1.
+# Builds dist/Finance.flatpak. On Arch, packaging/arch/PKGBUILD builds a
+# native package instead.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
@@ -20,7 +19,7 @@ case "$(uname -s)" in
     echo "Built dist/Finance.flatpak"
     ;;
   *)
-    echo "On Windows run: powershell -ExecutionPolicy Bypass -File scripts\\release.ps1" >&2
+    echo "Finance for Linux builds on Linux only" >&2
     exit 1
     ;;
 esac

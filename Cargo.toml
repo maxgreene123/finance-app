@@ -15,72 +15,21 @@ chrono = "0.4.45"
 csv = "1.4.0"
 directories = "6.0.0"
 getrandom = "0.2"
-keyring = { version = "3", features = ["windows-native", "sync-secret-service", "crypto-rust"] }
+keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
 regex = "1.13.2"
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "json", "blocking"] }
 rfd = "0.18.0"
 rusqlite = { version = "0.43.0", features = ["backup", "bundled"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
-slint = "1.19.0"
-webbrowser = "1.2.7"
-
 # Skia renders crisp, hinted text; the default FemtoVG renderer looks jagged
-# and blurry on Windows and Linux.
-[target.'cfg(any(windows, target_os = "linux"))'.dependencies]
+# and blurry.
 slint = { version = "1.19.0", features = ["renderer-skia"] }
+webbrowser = "1.2.7"
 
 [build-dependencies]
 slint-build = "1.19.0"
-winresource = "0.1.34"
 
 [profile.release]
 lto = "thin"
 strip = true
-
-# Used by scripts/release.ps1 (Windows).
-[package.metadata.packager]
-product-name = "Finance"
-identifier = "local.finance.app"
-category = "Finance"
-description = "Balances, spending, and automatic categorization"
-before-packaging-command = "cargo build --release"
-out-dir = "dist"
-icons = [
-    "assets/icon/icon.ico",
-    "assets/icon/icon-512.png",
-    "assets/icon/icon-256.png",
-]
-
-# Puts the install folder (and finance-app.exe) on the user PATH; the
-# uninstaller takes it off again.
-[package.metadata.packager.nsis]
-preinstall-section = """
-!include WinMessages.nsh
-${UnStrRep}
-
-Section AddToPath
-  ReadRegStr $0 HKCU "Environment" "Path"
-  ${StrLoc} $1 ";$0;" ";$INSTDIR;" ">"
-  ${If} $1 == ""
-    ${If} $0 == ""
-      StrCpy $0 "$INSTDIR"
-    ${Else}
-      StrCpy $0 "$0;$INSTDIR"
-    ${EndIf}
-    WriteRegExpandStr HKCU "Environment" "Path" "$0"
-    SendMessage ${HWND_BROADCAST} ${WM_SETTINGCHANGE} 0 "STR:Environment" /TIMEOUT=5000
-  ${EndIf}
-SectionEnd
-
-Section un.RemoveFromPath
-  ReadRegStr $0 HKCU "Environment" "Path"
-  ${UnStrRep} $1 ";$0;" ";$INSTDIR;" ";"
-  StrCpy $1 $1 "" 1
-  StrCpy $1 $1 -1
-  ${If} $1 != $0
-    WriteRegExpandStr HKCU "Environment" "Path" "$1"
-    SendMessage ${HWND_BROADCAST} ${WM_SETTINGCHANGE} 0 "STR:Environment" /TIMEOUT=5000
-  ${EndIf}
-SectionEnd
-"""

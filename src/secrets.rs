@@ -1,4 +1,4 @@
-//! OS keychain storage: Windows Credential Manager, Linux Secret Service.
+//! OS keychain storage (Secret Service, e.g. gnome-keyring).
 //! The SimpleFIN access URL never touches SQLite.
 //!
 //! Each value is read from the keychain at most once per process and then

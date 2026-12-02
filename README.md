@@ -23,6 +23,8 @@ In Settings, select **Connect Nextcloud**, enter your HTTPS server and folder, t
 
 Finance syncs custom categories, icons, rules, and manual transaction categories on launch, after edits and bank updates, and every five minutes. Select **Sync now** to run it immediately. Each device keeps its own bank connection.
 
+Choose **Sync mode** before connecting or change it in Settings. **Two-way** shares edits with all devices. **Download only** applies published values to this device. Choose all devices for the newest change per item, or choose a single device to follow its copy. Local items absent from that copy stay on this device. Each publishing device keeps its own file. Older files show a device ID until the updated publisher syncs.
+
 ## Data
 
 Data is in `~/.config/finance-app/finance.db`, an unencrypted SQLite file. Set `FINANCE_DATA_DIR` to use another folder. The SimpleFIN key is in the system keyring.

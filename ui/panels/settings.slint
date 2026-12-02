@@ -18,6 +18,10 @@ export component SettingsPanel {
     in-out property <string> backup-passphrase;
     in-out property <bool> include-connection: true;
     in property <string> import-pending;
+    in property <[string]> sync-modes;
+    in-out property <int> sync-mode-index;
+    in property <string> this-device;
+    callback change-sync-mode(int);
     in property <bool> cloud-on;
     in property <string> cloud-account;
     in property <string> cloud-status;
@@ -114,6 +118,19 @@ export component SettingsPanel {
         }
 
         SectionHeader { text: "SYNC BETWEEN DEVICES"; }
+        HorizontalLayout {
+            spacing: 12px;
+            Label { text: "Sync mode"; width: 130px; color: Theme.muted; }
+            FlatCombo {
+                width: 350px;
+                enabled: !root.cloud-syncing;
+                model: root.sync-modes;
+                current-index <=> root.sync-mode-index;
+                selected(i) => { root.change-sync-mode(i); }
+            }
+            Label { text: "This device: " + root.this-device; color: Theme.muted; }
+            Rectangle { horizontal-stretch: 1; }
+        }
         if !root.cloud-on: FlatButton {
             text: "[CONNECT NEXTCLOUD]";
             clicked => { root.connect-nextcloud(); }

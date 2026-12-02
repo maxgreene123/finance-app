@@ -1488,7 +1488,7 @@ dependencies = [
 
 [[package]]
 name = "finance"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "argon2",
@@ -1497,6 +1497,7 @@ dependencies = [
  "chrono",
  "csv",
  "directories",
+ "futures-channel",
  "getrandom 0.2.17",
  "keyring",
  "regex",
@@ -1507,6 +1508,7 @@ dependencies = [
  "serde_json",
  "slint",
  "slint-build",
+ "tempfile",
  "webbrowser",
 ]
 

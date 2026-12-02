@@ -6,7 +6,7 @@ use anyhow::{Context, Result};
 
 use crate::model::format_money;
 use crate::simplefin::Bridge;
-use crate::{backup, db, gui, import, sync};
+use crate::{backup, cloud_sync, db, gui, import, sync};
 
 pub fn main() {
     if let Err(e) = run() {
@@ -68,6 +68,7 @@ fn run() -> Result<()> {
             let mut conn = db::open(&db_path)?;
             let (summary, safety) =
                 backup::import(&mut conn, &data_dir, Path::new(file), &passphrase()?)?;
+            cloud_sync::adopt_database(&conn, &mut cloud_sync::Config::load(&data_dir), &data_dir)?;
             println!(
                 "imported {}; previous data saved to {}",
                 summary.describe(),

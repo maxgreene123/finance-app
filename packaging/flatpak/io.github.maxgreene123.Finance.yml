@@ -43,3 +43,4 @@ modules:
           - target
           - dist
           - .flatpak-builder
+          - packaging/arch

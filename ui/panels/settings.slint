@@ -18,6 +18,15 @@ export component SettingsPanel {
     in-out property <string> backup-passphrase;
     in-out property <bool> include-connection: true;
     in property <string> import-pending;
+    in property <bool> cloud-on;
+    in property <string> cloud-account;
+    in property <string> cloud-status;
+    in property <bool> cloud-error;
+    in property <bool> cloud-syncing;
+    callback connect-nextcloud();
+    callback cloud-sync-now();
+    callback change-cloud-folder();
+    callback stop-cloud-sync();
     callback save();
     callback export-csv();
     callback open-data-folder();
@@ -102,6 +111,38 @@ export component SettingsPanel {
                 clicked => { root.save(); }
             }
             Rectangle { horizontal-stretch: 1; }
+        }
+
+        SectionHeader { text: "SYNC BETWEEN DEVICES"; }
+        if !root.cloud-on: FlatButton {
+            text: "[CONNECT NEXTCLOUD]";
+            clicked => { root.connect-nextcloud(); }
+        }
+        if root.cloud-on: VerticalLayout {
+            Label { text: root.cloud-account; }
+            Label {
+                text: root.cloud-status;
+                color: root.cloud-error ? Theme.warning : Theme.muted;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                FlatButton {
+                    text: "[SYNC NOW]";
+                    enabled: !root.cloud-syncing;
+                    clicked => { root.cloud-sync-now(); }
+                }
+                FlatButton {
+                    text: "[CHANGE FOLDER]";
+                    enabled: !root.cloud-syncing;
+                    clicked => { root.change-cloud-folder(); }
+                }
+                FlatButton {
+                    text: "[STOP SYNCING]";
+                    enabled: !root.cloud-syncing;
+                    clicked => { root.stop-cloud-sync(); }
+                }
+                Rectangle { horizontal-stretch: 1; }
+            }
         }
 
         SectionHeader { text: "DATA"; }

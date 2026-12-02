@@ -22,11 +22,18 @@ export struct TxnRow {
     name: string,
     account: string,
     category: string,
-    category-index: int,
+    uncategorized: bool,
     amount: string,
     inflow: bool,
     pending: bool,
     transfer: bool,
+}
+
+export struct PickRow {
+    index: int,
+    label: string,
+    header: bool,
+    selected: bool,
 }
 
 export struct RuleRow {

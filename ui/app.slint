@@ -1,8 +1,11 @@
 import "../assets/fonts/JetBrainsMonoNerdFont-Regular.ttf";
 import "../assets/fonts/JetBrainsMonoNerdFont-Bold.ttf";
 
+import { ListView } from "std-widgets.slint";
+import { FlatField } from "components/flat-field.slint";
+import { PickerDialog } from "components/picker-dialog.slint";
 import { Theme } from "theme.slint";
-import { AccountRow, SpendRow, TxnRow, RuleRow } from "types.slint";
+import { AccountRow, SpendRow, TxnRow, RuleRow, PickRow } from "types.slint";
 import { Label } from "components/label.slint";
 import { FlatButton } from "components/flat-button.slint";
 import { TopBar } from "bar.slint";
@@ -13,7 +16,7 @@ import { RulesPanel } from "panels/rules.slint";
 import { SettingsPanel } from "panels/settings.slint";
 import { WelcomePanel } from "panels/welcome.slint";
 
-export { AccountRow, SpendRow, TxnRow, RuleRow }
+export { AccountRow, SpendRow, TxnRow, RuleRow, PickRow }
 
 export component AppWindow inherits Window {
     title: "Finance";
@@ -54,7 +57,6 @@ export component AppWindow inherits Window {
     // Transactions
     in property <[TxnRow]> txns;
     in property <[string]> account-names;
-    in property <[string]> category-names;
     in property <[string]> category-filter-names;
     in-out property <int> account-filter;
     in-out property <int> category-filter;
@@ -83,6 +85,22 @@ export component AppWindow inherits Window {
     in-out property <int> interval-index: 2;
     in property <string> data-dir;
 
+    in property <string> picker-title;
+    in property <[PickRow]> picker-rows;
+    in-out property <string> picker-query;
+    in property <bool> picker-can-create;
+
+    in property <bool> cloud-on;
+    in property <string> cloud-account;
+    in property <string> cloud-status;
+    in property <bool> cloud-error;
+    in property <bool> cloud-syncing;
+    in-out property <string> nc-server;
+    in-out property <string> nc-folder;
+    in property <bool> nc-waiting;
+    in-out property <string> dialog;
+    in-out property <string> dialog-error;
+
     callback navigated(string);
     callback sync-now();
     callback month-prev();
@@ -94,7 +112,19 @@ export component AppWindow inherits Window {
     callback txn-filters-changed();
     callback txn-month-prev();
     callback txn-month-next();
-    callback set-category(string, int);
+    callback pick-category(string);
+    callback picker-query-changed();
+    callback picker-choose(int);
+    callback picker-accept();
+    callback picker-create();
+    callback connect-nextcloud();
+    callback nextcloud-sign-in();
+    callback nextcloud-cancel();
+    callback cloud-sync-now();
+    callback change-cloud-folder();
+    callback save-cloud-folder();
+    callback stop-cloud-sync();
+    callback pick-icon();
     callback learn-accept();
     callback learn-dismiss();
     callback add-rule();
@@ -121,6 +151,7 @@ export component AppWindow inherits Window {
     }
 
     Rectangle {
+        visible: root.dialog == "";
         bar := TopBar {
             visible: root.panel != "welcome";
             x: 0px;
@@ -208,7 +239,6 @@ export component AppWindow inherits Window {
                         visible: root.panel == "txns";
                         rows: root.txns;
                         account-names: root.account-names;
-                        category-names: root.category-names;
                         category-filter-names: root.category-filter-names;
                         account-filter <=> root.account-filter;
                         category-filter <=> root.category-filter;
@@ -220,7 +250,7 @@ export component AppWindow inherits Window {
                         filters-changed => { root.txn-filters-changed(); }
                         month-prev => { root.txn-month-prev(); }
                         month-next => { root.txn-month-next(); }
-                        set-category(id, i) => { root.set-category(id, i); }
+                        pick-category(id) => { root.pick-category(id); }
                         learn-accept => { root.learn-accept(); }
                         learn-dismiss => { root.learn-dismiss(); }
                     }
@@ -239,6 +269,7 @@ export component AppWindow inherits Window {
                         delete-rule(id) => { root.delete-rule(id); }
                         reapply => { root.reapply-rules(); }
                         add-category => { root.add-category(); }
+                        pick-icon => { root.pick-icon(); }
                         rename-category => { root.rename-category(); }
                     }
                     WelcomePanel {
@@ -266,6 +297,15 @@ export component AppWindow inherits Window {
                         busy: root.busy;
                         interval-index <=> root.interval-index;
                         data-dir: root.data-dir;
+                        cloud-on: root.cloud-on;
+                        cloud-account: root.cloud-account;
+                        cloud-status: root.cloud-status;
+                        cloud-error: root.cloud-error;
+                        cloud-syncing: root.cloud-syncing;
+                        connect-nextcloud => { root.connect-nextcloud(); }
+                        cloud-sync-now => { root.cloud-sync-now(); }
+                        change-cloud-folder => { root.change-cloud-folder(); }
+                        stop-cloud-sync => { root.stop-cloud-sync(); }
                         save => { root.save-settings(); }
                         export-csv => { root.export-csv(); }
                         open-data-folder => { root.open-data-folder(); }
@@ -284,6 +324,75 @@ export component AppWindow inherits Window {
                         cancel-import => { root.cancel-import(); }
                     }
                 }
+            }
+        }
+    }
+
+    if root.dialog == "category" || root.dialog == "icon": PickerDialog {
+        title: root.picker-title;
+        close => { root.dialog = ""; }
+        FlatField {
+            placeholder: root.dialog == "icon" ? "Search icons" : "Search or create a category";
+            text <=> root.picker-query;
+            edited => { root.picker-query-changed(); }
+            accepted => { root.picker-accept(); }
+            init => { self.focus(); }
+        }
+        ListView {
+            height: min(300px, root.height / 2);
+            for row in root.picker-rows: VerticalLayout {
+                if row.header: Label {
+                    height: 28px;
+                    text: row.label;
+                    color: Theme.muted;
+                }
+                if !row.header: FlatButton {
+                    text: row.label;
+                    active: row.selected;
+                    text-alignment: left;
+                    horizontal-stretch: 1;
+                    clicked => { root.picker-choose(row.index); }
+                }
+            }
+        }
+        if root.picker-can-create: FlatButton {
+            text: "[CREATE CATEGORY]";
+            clicked => { root.picker-create(); }
+        }
+    }
+
+    if root.dialog == "nextcloud" || root.dialog == "cloud-folder": PickerDialog {
+        title: root.dialog == "nextcloud" ? "Connect Nextcloud" : "Change sync folder";
+        close => { root.nextcloud-cancel(); }
+        if root.dialog == "nextcloud": FlatField {
+            placeholder: "Server, such as cloud.example.com";
+            text <=> root.nc-server;
+            accepted => { root.nextcloud-sign-in(); }
+            init => { self.focus(); }
+        }
+        FlatField {
+            placeholder: "Sync folder";
+            text <=> root.nc-folder;
+            accepted => {
+                if (root.dialog == "nextcloud") { root.nextcloud-sign-in(); }
+                else { root.save-cloud-folder(); }
+            }
+        }
+        Label {
+            text: root.nc-waiting ? "Grant access in your browser." : "Use the same Nextcloud folder on each device.";
+            color: Theme.muted;
+        }
+        if root.dialog-error != "": Label {
+            text: root.dialog-error;
+            color: Theme.warning;
+            wrap: word-wrap;
+        }
+        FlatButton {
+            text: root.dialog == "nextcloud" ? "[SIGN IN]" : "[SAVE FOLDER]";
+            enabled: !root.nc-waiting;
+            clicked => {
+                if (root.dialog == "nextcloud") { root.nextcloud-sign-in(); }
+                else { root.save-cloud-folder(); }
             }
         }
     }

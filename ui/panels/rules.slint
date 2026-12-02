@@ -19,6 +19,7 @@ export component RulesPanel {
     callback reapply();
     callback add-category();
     callback rename-category();
+    callback pick-icon();
 
     VerticalLayout {
         spacing: 8px;
@@ -104,11 +105,18 @@ export component RulesPanel {
                 text: "[ADD]";
                 clicked => { root.add-category(); }
             }
-            Rectangle { width: 16px; }
+            Rectangle { horizontal-stretch: 1; }
+        }
+        HorizontalLayout {
+            spacing: 8px;
             FlatCombo {
                 width: 220px;
                 model: root.category-names;
                 current-index <=> root.category-pick;
+            }
+            FlatButton {
+                text: "[CHOOSE ICON]";
+                clicked => { root.pick-icon(); }
             }
             FlatButton {
                 text: "[RENAME TO NAME]";

@@ -8,11 +8,7 @@ import { FlatCombo } from "../components/flat-combo.slint";
 
 component TxnLine {
     in property <TxnRow> line;
-    in property <[string]> category-names;
-    callback set-category(string, int);
-
-    // ListView reuses rows and a pick breaks the binding: resync on row change.
-    changed line => { combo.current-index = root.line.category-index; }
+    callback pick-category(string);
 
     height: 32px;
     Rectangle {
@@ -36,13 +32,13 @@ component TxnLine {
             width: 170px;
             color: Theme.muted;
         }
-        combo := FlatCombo {
+        FlatButton {
             compact: true;
             width: 190px;
-            model: root.category-names;
-            current-index: root.line.category-index;
-            color: root.line.category-index == 0 ? Theme.warning : Theme.text;
-            selected(i) => { root.set-category(root.line.id, i); }
+            text: root.line.category;
+            text-alignment: left;
+            color: root.line.uncategorized ? Theme.warning : Theme.text;
+            clicked => { root.pick-category(root.line.id); }
         }
         Label {
             text: root.line.amount;
@@ -56,7 +52,6 @@ component TxnLine {
 export component TransactionsPanel {
     in property <[TxnRow]> rows;
     in property <[string]> account-names;
-    in property <[string]> category-names;
     in property <[string]> category-filter-names;
     in-out property <int> account-filter: 0;
     in-out property <int> category-filter: 0;
@@ -68,7 +63,7 @@ export component TransactionsPanel {
     callback filters-changed();
     callback month-prev();
     callback month-next();
-    callback set-category(string, int);
+    callback pick-category(string);
     callback learn-accept();
     callback learn-dismiss();
 
@@ -160,8 +155,7 @@ export component TransactionsPanel {
             vertical-stretch: 1;
             for row in root.rows: TxnLine {
                 line: row;
-                category-names: root.category-names;
-                set-category(id, i) => { root.set-category(id, i); }
+                pick-category(id) => { root.pick-category(id); }
             }
         }
         Label {

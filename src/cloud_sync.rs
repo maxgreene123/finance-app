@@ -282,20 +282,27 @@ pub fn apply(conn: &Connection, changes: &Changes) -> Result<()> {
     for c in db::categories(&tx)? {
         ids.entry(c.name).or_insert(c.id);
     }
-    let mut category_id = |name: &str, kind: CategoryKind| -> Result<i64> {
+    for (key, value) in changes {
+        if let (Some(name), Some(kind)) = (key.strip_prefix("category:"), value) {
+            let kind = CategoryKind::parse(kind);
+            if let Some(id) = ids.get(name) {
+                tx.execute(
+                    "UPDATE categories SET kind = ?1 WHERE id = ?2",
+                    (kind.as_str(), id),
+                )?;
+            } else {
+                ids.insert(name.to_string(), db::add_category(&tx, name, kind)?);
+            }
+        }
+    }
+    let mut category_id = |name: &str| -> Result<i64> {
         if let Some(id) = ids.get(name) {
             return Ok(*id);
         }
-        let id = db::add_category(&tx, name, kind)?;
+        let id = db::add_category(&tx, name, CategoryKind::Expense)?;
         ids.insert(name.to_string(), id);
         Ok(id)
     };
-    // Categories first, so rules and choices that use them get the right kind.
-    for (key, value) in changes {
-        if let (Some(name), Some(kind)) = (key.strip_prefix("category:"), value) {
-            category_id(name, CategoryKind::parse(kind))?;
-        }
-    }
     let mut icons = category_icons(&tx)?;
     let mut rules_by_key: HashMap<String, Vec<i64>> = HashMap::new();
     for r in db::rules(&tx)? {
@@ -312,26 +319,41 @@ pub fn apply(conn: &Connection, changes: &Changes) -> Result<()> {
                 db::delete_rule(&tx, *id)?;
             }
             if let Some(name) = value {
-                rule.category_id = category_id(name, CategoryKind::Expense)?;
+                rule.category_id = category_id(name)?;
                 db::add_rule(&tx, &rule)?;
             }
         } else if let Some(id) = key.strip_prefix("txn:")
             && db::txn(&tx, id)?.is_some()
         {
             match value {
-                Some(name) => db::set_txn_category(
-                    &tx,
-                    id,
-                    Some(category_id(name, CategoryKind::Expense)?),
-                    CategorySource::User,
-                )?,
+                Some(name) => {
+                    db::set_txn_category(&tx, id, Some(category_id(name)?), CategorySource::User)?
+                }
                 None => db::set_txn_category(&tx, id, None, CategorySource::None)?,
             }
         }
     }
+    for (key, value) in changes {
+        if let Some(name) = key.strip_prefix("category:")
+            && value.is_none()
+            && !db::DEFAULT_CATEGORIES
+                .iter()
+                .any(|(default, _)| *default == name)
+        {
+            tx.execute(
+                "DELETE FROM categories WHERE name = ?1
+                 AND NOT EXISTS (SELECT 1 FROM rules WHERE category_id = categories.id)
+                 AND NOT EXISTS (SELECT 1 FROM transactions
+                                 WHERE category_id = categories.id AND category_source = 'user')",
+                [name],
+            )?;
+        }
+    }
     set_category_icons(&tx, &icons)?;
     tx.commit()?;
-    categorize::apply_all(conn)?;
+    if changes.keys().any(|key| !key.starts_with("icon:")) {
+        categorize::apply_all(conn)?;
+    }
     Ok(())
 }
 
@@ -509,6 +531,48 @@ mod tests {
         let (file, _) = sync_with(&conn, &mut config, &[]).unwrap();
         assert_eq!(file.entries["icon:Dining"].value, None);
         assert!(category_icons(&conn).unwrap().is_empty());
+    }
+
+    #[test]
+    fn newer_category_kind_preserves_local_id() {
+        let conn = db::open_in_memory().unwrap();
+        let id = db::add_category(&conn, "Shared", CategoryKind::Expense).unwrap();
+        apply(
+            &conn,
+            &[("category:Shared".into(), Some("income".into()))].into(),
+        )
+        .unwrap();
+        let category = db::categories(&conn)
+            .unwrap()
+            .into_iter()
+            .find(|c| c.id == id)
+            .unwrap();
+        assert_eq!(category.kind, CategoryKind::Income);
+    }
+
+    #[test]
+    fn renamed_category_moves_icon_and_keeps_referenced_categories() {
+        let a = db::open_in_memory().unwrap();
+        let b = db::open_in_memory().unwrap();
+        let mut ca = Config::for_device("A".into());
+        let mut cb = Config::for_device("B".into());
+        let id = db::add_category(&a, "Coffee", CategoryKind::Expense).unwrap();
+        set_category_icons(&a, &map(&[("Coffee", "mug.fill")])).unwrap();
+        let (file, _) = sync_with(&a, &mut ca, &[]).unwrap();
+        sync_with(&b, &mut cb, &[file]).unwrap();
+
+        db::rename_category(&a, id, "Cafe").unwrap();
+        let (file, _) = sync_with(&a, &mut ca, &[]).unwrap();
+        sync_with(&b, &mut cb, &[file]).unwrap();
+        assert!(db::category_id(&b, "Coffee").unwrap().is_none());
+        assert_eq!(snapshot(&a).unwrap(), snapshot(&b).unwrap());
+        assert_eq!(category_icons(&b).unwrap(), map(&[("Cafe", "mug.fill")]));
+
+        let cafe = db::category_id(&b, "Cafe").unwrap().unwrap();
+        categorize::add_contains_rule(&b, "LATTE", cafe).unwrap();
+        apply(&b, &[("category:Cafe".into(), None)].into()).unwrap();
+        assert_eq!(db::category_id(&b, "Cafe").unwrap(), Some(cafe));
+        assert_eq!(db::rules(&b).unwrap().len(), 1);
     }
 
     #[test]
